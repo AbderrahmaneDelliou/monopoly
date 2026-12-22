@@ -82,8 +82,9 @@ normal colours back for cards lying on it.
 
 ## Releases
 
+Deliver by pushing to `main`, not as a zip. Render redeploys on every push, which ends running games.
 Raise `version` in the root `package.json` for every delivery (and run `npm install` to update the lock
-file). The app shows it. Zips are named `lanternport-v<version>.zip`, with one folder of the same name.
+file). The app shows it. Tag the commit `v<version>`.
 
 ## Speed
 

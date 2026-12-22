@@ -12,6 +12,8 @@ import {
 import { useState } from 'react';
 import { act } from '../lib/client.ts';
 import { shakeDice, stopShaking } from '../lib/playback.ts';
+import { useStore } from '../lib/store.ts';
+import { turnAlertStore } from '../lib/turnAlert.ts';
 import { Button } from '../ui/Button.tsx';
 import { Modal } from '../ui/Modal.tsx';
 import { Countdown } from './Countdown.tsx';
@@ -28,6 +30,7 @@ interface Props {
 /** What is happening now, and the buttons for whoever has to act. */
 export function ActionPanel({ game, playerId, busy, onManage, onOpenTile }: Props) {
   const t = useT();
+  const flashing = useStore(turnAlertStore, (state) => state.flashing);
   const actingId = actingPlayerId(game);
   if (!actingId) return null;
   const acting = getPlayer(game, actingId);
@@ -36,7 +39,7 @@ export function ActionPanel({ game, playerId, busy, onManage, onOpenTile }: Prop
   return (
     <div className="flex w-full flex-col items-center gap-[2.2cqmin] text-center">
       <div className="flex items-center gap-2">
-        <h2 className="font-display text-[clamp(1.05rem,3.6cqmin,2rem)] leading-tight font-extrabold text-balance">
+        <h2 className={`rounded-xl font-display text-[clamp(1.05rem,3.6cqmin,2rem)] leading-tight font-extrabold text-balance ${isMine && flashing ? 'turn-banner' : ''}`}>
           {isMine ? t('yourTurn') : t('playersTurn', { player: acting.name })}
         </h2>
         {!busy && <Countdown deadline={game.turn.deadline} />}

@@ -11,7 +11,7 @@ import type { Message } from './i18n/types.ts';
 // Board
 // ---------------------------------------------------------------------------
 
-export type EditionId = 'harbour' | 'city';
+export type EditionId = 'harbour' | 'city' | 'valley';
 
 export type DistrictId =
   | 'kilnside'
@@ -29,7 +29,15 @@ export type DistrictId =
   | 'campus'
   | 'press'
   | 'startup'
-  | 'skyline';
+  | 'skyline'
+  | 'toadstool'
+  | 'meadow'
+  | 'pears'
+  | 'trout'
+  | 'pines'
+  | 'swallows'
+  | 'crags'
+  | 'moonrise';
 
 export interface District {
   id: DistrictId;
@@ -114,6 +122,8 @@ export interface HouseRules {
   turnTimerSeconds: (typeof TURN_TIMER_OPTIONS)[number];
   doubleRentOnFullSet: boolean;
   evenBuilding: boolean;
+  /** Whoever is locked up collects no rent. A visit does not count. */
+  noRentInLockup: boolean;
 }
 
 /** Everything here is public. Session tokens live only in the server's room store. */

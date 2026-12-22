@@ -15,7 +15,13 @@ export interface PlayerProfile {
   token: TokenId;
 }
 
-export interface LobbyPlayer extends PlayerProfile {
+/** Games won and lost. The browser remembers them between rooms and brings them along. */
+export interface Standing {
+  wins: number;
+  losses: number;
+}
+
+export interface LobbyPlayer extends PlayerProfile, Standing {
   id: PlayerId;
   ready: boolean;
   connected: boolean;
@@ -60,8 +66,11 @@ export type Ack<T = undefined> = (result: Result<T>) => void;
 export interface ClientToServerEvents {
   'client:ping': (ack: (reply: { serverTime: number }) => void) => void;
 
-  'room:create': (profile: PlayerProfile, ack: Ack<SeatGrant>) => void;
-  'room:join': (input: { code: string; profile: PlayerProfile }, ack: Ack<SeatGrant>) => void;
+  'room:create': (input: { profile: PlayerProfile; standing?: Standing }, ack: Ack<SeatGrant>) => void;
+  'room:join': (
+    input: { code: string; profile: PlayerProfile; standing?: Standing },
+    ack: Ack<SeatGrant>,
+  ) => void;
   /** `takeover` replaces a live connection to the seat, as when a tab is refreshed. */
   'room:resume': (
     input: { code: string; sessionToken: string; takeover: boolean },

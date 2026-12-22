@@ -10,6 +10,7 @@ import type { DiceRoll, DrawnCard, Move, PlayerId, PublicGameState } from '@lant
 import { LOG_SOUNDS, play, type SoundName } from './sound.ts';
 import { HOP_MS, speedStore } from './speed.ts';
 import { createStore } from './store.ts';
+import { announceTurn } from './turnAlert.ts';
 
 /** From pressing the button until the dice lie still. Waiting for the server counts towards it. */
 const DICE_MS = 950;
@@ -18,6 +19,7 @@ const DICE_SETTLE_MS = 550;
 /** Long trips, as with some cards, go by this much faster. */
 const LONG_TRIP = { steps: 12, factor: 0.5 };
 const CARD_MS = 1500;
+const SOUND_GAP_MS = 260;
 /** Skip the show when this many snapshots are waiting, for example after a slow connection. */
 const MAX_QUEUE = 3;
 
@@ -124,6 +126,8 @@ async function run(): Promise<void> {
 
 async function animate(next: PublicGameState, isCurrent: () => boolean): Promise<void> {
   const previous = viewStore.get().game!;
+  // The same moment again, for example because somebody refreshed. Its moves have been shown.
+  if (next.version === previous.version) return;
   const rolled = next.rollCount !== previous.rollCount && next.turn.lastRoll;
   if (!rolled && next.moves.length === 0) return;
 
@@ -185,11 +189,15 @@ function commit(game: PublicGameState): void {
 
 function playLogSounds(game: PublicGameState, lastHeardId: number): void {
   const names = new Set<SoundName>();
+  let isOwnTurn = false;
   for (const entry of game.log) {
     if (entry.id <= lastHeardId) continue;
-    const name = entry.kind === 'turn' ? entry.playerId === ownPlayerId && 'turn' : LOG_SOUNDS[entry.kind];
+    if (entry.kind === 'turn') isOwnTurn = entry.playerId === ownPlayerId;
+    const name = LOG_SOUNDS[entry.kind];
     if (name) names.add(name);
   }
   // Played one after another, so a salary and a purchase do not blur together.
-  [...names].slice(0, 3).forEach((name, index) => setTimeout(() => play(name), index * 260));
+  const sounds = [...names].slice(0, 3);
+  sounds.forEach((name, index) => setTimeout(() => play(name), index * SOUND_GAP_MS));
+  if (isOwnTurn) setTimeout(announceTurn, sounds.length * SOUND_GAP_MS);
 }

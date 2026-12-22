@@ -60,7 +60,7 @@ describe('rooms over the network', () => {
 
   async function twoPlayers() {
     const [host, guest] = [open(), open()];
-    const hostSeat = await must<SeatGrant>(host, 'room:create', profile('Ada'));
+    const hostSeat = await must<SeatGrant>(host, 'room:create', { profile: profile('Ada') });
     const { code } = hostSeat.room;
     const guestSeat = await must<SeatGrant>(guest, 'room:join', { code, profile: profile('Bo') });
     return { host, guest, hostSeat, guestSeat, code };
@@ -92,6 +92,44 @@ describe('rooms over the network', () => {
       takeover: true,
     });
     expect(again.game!.log.map(({ id }) => id)).toEqual(received);
+  });
+
+  it('sends moves only once, so that a refresh does not make tokens walk again', async () => {
+    const { host, guest, hostSeat, guestSeat, code, game } = await startedGame();
+    const hostActs = game.turn.playerId === hostSeat.playerId;
+    const [actor, friend, seat] = hostActs ? [host, guest, hostSeat] : [guest, host, guestSeat];
+    const updates: PublicGameState[] = [];
+    friend.on('game:state', (update) => updates.push(update));
+    await must(actor, 'game:action', { type: 'roll' });
+    for (let refresh = 0; refresh < 2; refresh++) {
+      const again = await must<SeatGrant>(open(), 'room:resume', { code, sessionToken: seat.sessionToken, takeover: true });
+      expect(again.game!.rollCount).toBe(1);
+    }
+    await vi.waitFor(() => expect(updates.length).toBeGreaterThanOrEqual(3));
+    expect(updates.map(({ moves }) => moves.length > 0)).toEqual([true, ...updates.slice(1).map(() => false)]);
+  });
+
+  it('gives the same seat again to someone whose first answer got lost', async () => {
+    const { guest, guestSeat, code } = await twoPlayers();
+    const input = { code, sessionToken: guestSeat.sessionToken, takeover: true };
+    expect(await send(guest, 'room:resume', input)).toMatchObject({ ok: true, data: { playerId: guestSeat.playerId } });
+    expect(await send(guest, 'chat:send', 'still here')).toMatchObject({ ok: true });
+  });
+
+  it('counts a crown and a loss, on top of what players bring along', async () => {
+    const host = open();
+    const { room, playerId } = await must<SeatGrant>(host, 'room:create', { profile: profile('Ada'), standing: { wins: 2, losses: 5 } });
+    const guest = open();
+    await must(guest, 'room:join', { code: room.code, profile: profile('Bo') });
+    await must(guest, 'room:ready', true);
+    await must(host, 'room:start');
+    const finished = new Promise<RoomState>((resolve) =>
+      host.on('room:state', (state) => state.players.length === 1 && resolve(state)),
+    );
+    await must(guest, 'room:leave');
+    expect((await finished).players).toMatchObject([{ id: playerId, wins: 3, losses: 5 }]);
+    const invalid = { profile: profile('Cy'), standing: { wins: -1, losses: 1e9 } };
+    expect(await send(open(), 'room:create', invalid)).toMatchObject({ ok: false });
   });
 
   it('passes chat on, tidies it up, and keeps it for someone who comes back', async () => {
@@ -126,7 +164,7 @@ describe('rooms over the network', () => {
 
   it('creates a room with a 4-letter code and lets a friend join in lower case', async () => {
     const host = open();
-    const { room } = await must<SeatGrant>(host, 'room:create', profile('Ada'));
+    const { room } = await must<SeatGrant>(host, 'room:create', { profile: profile('Ada') });
     expect(room.code).toMatch(/^[A-Z]{4}$/);
     const seat = await must<SeatGrant>(open(), 'room:join', {
       code: room.code.toLowerCase(),
@@ -136,10 +174,10 @@ describe('rooms over the network', () => {
     expect(new Set(seat.room.players.map((player) => player.color)).size).toBe(2);
   });
 
-  it('seats eight players with their own colours and tokens, and refuses a ninth', async () => {
+  it('seats ten players with their own colours and tokens, and refuses an eleventh', async () => {
     const { host, guest, code } = await twoPlayers();
     const rest = await Promise.all(
-      ['Cy', 'Di', 'Ed', 'Flo', 'Gus', 'Hana'].map(async (name) => {
+      ['Cy', 'Di', 'Ed', 'Flo', 'Gus', 'Hana', 'Ida', 'Jo'].map(async (name) => {
         const client = open();
         await must<SeatGrant>(client, 'room:join', { code, profile: profile(name) });
         return client;
@@ -153,9 +191,9 @@ describe('rooms over the network', () => {
     for (const client of [guest, ...rest]) await must(client, 'room:ready', true);
     await must(host, 'room:start');
     const { players } = await started;
-    expect(players).toHaveLength(8);
-    expect(new Set(players.map((player) => player.color)).size).toBe(8);
-    expect(new Set(players.map((player) => player.token)).size).toBe(8);
+    expect(players).toHaveLength(10);
+    expect(new Set(players.map((player) => player.color)).size).toBe(10);
+    expect(new Set(players.map((player) => player.token)).size).toBe(10);
   });
 
   it('never puts a session token in what other players receive', async () => {
@@ -257,7 +295,7 @@ describe('rooms over the network', () => {
     await must(host, 'room:leave');
     await must(guest, 'room:leave');
     expect(await closed).toEqual({ key: 'closedEmpty' });
-    await must(watcher, 'room:create', profile('Dee'));
+    await must(watcher, 'room:create', { profile: profile('Dee') });
   });
 
   it('records the game for a problem report, without anything secret', async () => {

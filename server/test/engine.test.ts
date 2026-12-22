@@ -1,9 +1,10 @@
-import { HOTEL_SUPPLY, HOUSE_SUPPLY } from '@lanternport/shared';
+import { HOTEL_SUPPLY, HOUSE_SUPPLY, getTile, tradeBlocker, tradeLoser, type GameAction, type HouseRules, type OwnableTile } from '@lanternport/shared';
 import { describe, expect, it } from 'vitest';
 import { advanceClock, autoPlay, removePlayer, toPublic } from '../src/engine/index.ts';
 import { TestGame } from './helpers.ts';
 
-const EMPTY = { cash: 0, tiles: [], releasePasses: 0 };
+const EMPTY = { cash: 0, tiles: [] as number[], releasePasses: 0 };
+const PRICE_39 = (getTile({ rules: { edition: 'harbour' } }, 39) as OwnableTile).price;
 
 /** Puts one card on top of a deck and lands the player on a tile that draws it. */
 function drawCard(game: TestGame, deck: 'tide' | 'town', id: string) {
@@ -151,8 +152,31 @@ describe('rent', () => {
     };
     expect(visit(() => {})).toBe(1528);
     expect(visit((game) => game.give('b', 15))).toBe(1570);
-    expect(visit((game) => (game.player('b').lockupTurns = 0))).toBe(1528);
     expect(visit((game) => (game.property(cloudnine).mortgaged = true))).toBe(1500);
+  });
+
+  it('pays nothing to an owner who is locked up, and says so', () => {
+    const visit = (rules: Partial<HouseRules>) => {
+      const game = new TestGame(2, rules).give('b', 3);
+      game.player('b').lockupTurns = 0;
+      return game.roll('a', 1, 2);
+    };
+    const locked = visit({});
+    expect(locked.player('b').cash).toBe(1500);
+    expect(locked.state.log.at(-1)).toMatchObject({ kind: 'noRent', message: { key: 'logNoRentLockup' }, playerId: 'a', targetId: 'b' });
+    expect(visit({ noRentInLockup: false }).player('b').cash).toBe(1505);
+  });
+
+  it('carries on after landing on your own land', () => {
+    const game = new TestGame().give('a', 3).roll('a', 1, 2);
+    expect(game.state.turn.phase.type).toBe('awaitingEndTurn');
+    expect(game.player('a').cash).toBe(1500);
+  });
+
+  it('pays an owner who only visits the lockup', () => {
+    const game = new TestGame().give('b', 3);
+    game.player('b').position = 10;
+    expect(game.roll('a', 1, 2).player('b').cash).toBe(1505);
   });
 
   it('charges transit by lines owned, and utilities by the dice', () => {
@@ -377,9 +401,40 @@ describe('trades', () => {
   it('refuses property that is not theirs, or has buildings', () => {
     const game = new TestGame().give('a', 1, 3, 4).act('a', { type: 'build', tileIndex: 1 });
     const propose = (tiles: number[]) =>
-      game.act('a', { type: 'proposeTrade', toId: 'b', give: { ...EMPTY, tiles }, receive: EMPTY });
+      game.act('a', { type: 'proposeTrade', toId: 'b', give: { ...EMPTY, tiles }, receive: { ...EMPTY, cash: 500 } });
     expect(() => propose([39])).toThrow('do not own');
     expect(() => propose([3])).toThrow('Sell the buildings');
+  });
+
+  it('refuses gifts and land under its price, also as a counter-offer', () => {
+    const game = new TestGame().give('a', 1, 3).give('b', 39);
+    const price = PRICE_39;
+    const propose = (give: Partial<typeof EMPTY>, receive: Partial<typeof EMPTY>) =>
+      game.act('a', { type: 'proposeTrade', toId: 'b', give: { ...EMPTY, ...give }, receive: { ...EMPTY, ...receive } });
+    expect(() => propose({ cash: 200 }, {})).toThrow('Both sides');
+    expect(() => propose({}, { tiles: [39] })).toThrow('Both sides');
+    expect(() => propose({ cash: 200 }, { cash: 1 })).toThrow('Cash cannot');
+    expect(() => propose({ cash: price - 1 }, { tiles: [39] })).toThrow('Too cheap');
+    expect(() => propose({ tiles: [1], cash: 100 }, { cash: 120 })).toThrow('Too cheap');
+    propose({ cash: price }, { tiles: [39] });
+    const [trade] = game.state.trades;
+    const counter = { type: 'counterTrade' as const, tradeId: trade!.id, give: { ...EMPTY, tiles: [39] }, receive: { ...EMPTY, cash: 5 } } satisfies GameAction;
+    expect(() => game.act('b', counter)).toThrow('Too cheap');
+    expect(game.state.trades).toHaveLength(1);
+  });
+
+  it('lets mortgaged land go for what is left of its price, and land swaps be uneven but warned about', () => {
+    const game = new TestGame().give('a', 1).give('b', 39);
+    game.property(39).mortgaged = true;
+    const half = PRICE_39 / 2;
+    const swap = { fromId: 'a', toId: 'b', give: { ...EMPTY, cash: half }, receive: { ...EMPTY, tiles: [39] } };
+    expect(tradeBlocker(game.state, swap)).toBeNull();
+    expect(tradeLoser(game.state, swap)).toBeNull();
+    expect(tradeBlocker(game.state, { ...swap, give: { ...EMPTY, cash: half - 1 } })).toMatchObject({ key: 'tradeTooCheap' });
+    game.property(39).mortgaged = false;
+    const uneven = { ...swap, give: { ...EMPTY, tiles: [1] } };
+    expect(tradeBlocker(game.state, uneven)).toBeNull();
+    expect(tradeLoser(game.state, uneven)).toBe('b');
   });
 
   it('withdraws offers that can no longer happen', () => {

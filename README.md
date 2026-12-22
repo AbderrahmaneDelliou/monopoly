@@ -1,6 +1,6 @@
 # Lanternport
 
-A real-time property trading board game for 2 to 8 friends. Make a private room, share the
+A real-time property trading board game for 2 to 10 friends. Make a private room, share the
 4-letter code, and buy up the town. No accounts. In English, French and Arabic, and
 each player picks their own language.
 
@@ -8,8 +8,9 @@ The host picks an edition in the waiting room:
 
 - **Lanternport**, a lamplit harbour town on a dark table.
 - **Brassgate**, a big city on a light, traditional-looking tabletop board.
+- **Pinewhistle**, a snowy mountain valley with calm, matching icons and stars instead of houses.
 
-Both are original. Their names, places, prices, boards, cards and art are their own. The rules are the same.
+All are original. Their names, places, prices, boards, cards and art are their own. The rules are the same.
 
 ## Play with friends: your computer is the server
 
@@ -123,5 +124,5 @@ instant. A high number means the connection is slow, not the game.
 - A mortgaged property that changes hands stays mortgaged, with no extra fee.
 - Declined and bankrupt properties are auctioned only when the Auctions rule is on.
 - A player who is disconnected for 45 seconds is played for, simply, until they return.
-- With 6 to 8 players the districts are split many ways, so trading decides the game. Expect a long one.
+- With 6 to 10 players the districts are split many ways, so trading decides the game. Expect a long one.
 - Leaving on purpose is final: your properties go back to the bank.

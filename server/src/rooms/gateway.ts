@@ -16,6 +16,7 @@ import {
   actionSchema,
   chatSchema,
   codeSchema,
+  createSchema,
   emoteSchema,
   errorReportSchema,
   joinSchema,
@@ -101,18 +102,18 @@ export function startGateway(io: GameServer): () => void {
       handleBare(ack, () => run(schema.parse(input)));
 
     socket.on('room:create', (input, ack) =>
-      handle(profileSchema, input, ack, (profile) => {
+      handle(createSchema, input, ack, ({ profile, standing }) => {
         assertNoSeat();
         const room = store.create(Date.now());
         stopWatching();
-        return takeSeat(room, room.join(profile, socket.id, Date.now()));
+        return takeSeat(room, room.join(profile, socket.id, Date.now(), standing));
       }),
     );
     socket.on('room:join', (input, ack) =>
-      handle(joinSchema, input, ack, ({ code, profile }) => {
+      handle(joinSchema, input, ack, ({ code, profile, standing }) => {
         assertNoSeat();
         const room = store.get(code);
-        const grant = room.join(profile, socket.id, Date.now());
+        const grant = room.join(profile, socket.id, Date.now(), standing);
         stopWatching();
         return takeSeat(room, { ...grant, room: room.toState() });
       }),
@@ -130,8 +131,10 @@ export function startGateway(io: GameServer): () => void {
     );
     socket.on('room:resume', (input, ack) =>
       handle(resumeSchema, input, ack, ({ code, sessionToken, takeover }) => {
-        assertNoSeat();
         const room = store.get(code);
+        // Asking twice is fine: on a slow connection the first answer may have come too late.
+        const isOwnSeat = socket.data.playerId && room.holdsSeat(socket.data.playerId, sessionToken);
+        if (!isOwnSeat) assertNoSeat();
         stopWatching();
         const { grant, replacedSocketId } = room.resume(
           sessionToken,

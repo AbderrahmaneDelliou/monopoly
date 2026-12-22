@@ -24,12 +24,15 @@ import {
   toast,
   type Invite,
 } from '../lib/client.ts';
+import { EDITION_NAME } from '../board/TableTop.tsx';
 import { Scene } from '../art/Scene.tsx';
 import { ChatPanel } from '../panels/ChatPanel.tsx';
+import { RulesButton } from '../panels/RulesModal.tsx';
 import { Button } from '../ui/Button.tsx';
 import { LanguagePicker } from '../ui/LanguagePicker.tsx';
 import { ProfilePicker } from '../ui/ProfilePicker.tsx';
 import { VersionTag } from '../ui/VersionTag.tsx';
+import { StandingBadge } from '../ui/StandingBadge.tsx';
 import { TokenDisc } from '../ui/TokenDisc.tsx';
 import { savedProfile } from '../lib/session.ts';
 import { useT } from '../lib/language.ts';
@@ -41,6 +44,8 @@ export function WaitingRoom({ room, playerId }: { room: RoomState; playerId: str
   const me = room.players.find((player) => player.id === playerId);
   const others = room.players.filter((player) => player.id !== playerId);
   const notReady = others.filter((player) => !(player.id === room.hostId || (player.ready && player.connected)));
+  const hasResults = room.players.some((player) => player.wins + player.losses > 0);
+  const ranking = room.players.toSorted((a, b) => b.wins - a.wins || a.losses - b.losses);
   const status =
     room.players.length < MIN_PLAYERS
       ? t('sendCode')
@@ -57,7 +62,8 @@ export function WaitingRoom({ room, playerId }: { room: RoomState; playerId: str
           <p className="font-semibold text-mist">{t('roomCode')}</p>
           <h1 className="font-display text-7xl leading-none font-extrabold tracking-[0.12em] text-lamp">{room.code}</h1>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <RulesButton rules={room.rules} />
           <LanguagePicker />
           <CopyLink code={room.code} />
         </div>
@@ -69,13 +75,14 @@ export function WaitingRoom({ room, playerId }: { room: RoomState; playerId: str
             {t('players')} <span className="font-sans text-base font-medium text-mist">{t('playerCount', { count: room.players.length, max: MAX_PLAYERS })}</span>
           </h2>
           <ul className="mt-3 space-y-1.5">
-            {room.players.map((player) => (
+            {ranking.map((player) => (
               <li key={player.id} className="flex items-center gap-3 rounded-xl bg-black/20 px-3 py-2">
                 <TokenDisc color={player.color} token={player.token} />
                 <span className="min-w-0 flex-1 truncate text-lg font-semibold">
                   {player.name}
                   {player.id === playerId && <span className="text-base font-normal text-mist"> {t('you')}</span>}
                 </span>
+                <StandingBadge playerId={player.id} />
                 {!player.connected && <WifiOff size={18} aria-label={t('away')} className="text-alarm" />}
                 {player.id === room.hostId ? (
                   <span className="flex items-center gap-1.5 text-sm font-semibold text-lamp">
@@ -101,6 +108,7 @@ export function WaitingRoom({ room, playerId }: { room: RoomState; playerId: str
               </li>
             ))}
           </ul>
+          {hasResults && <p className="mt-2 text-sm text-mist">{t('rankingNote')}</p>}
           {room.watching > 0 && (
             <p className="mt-3 flex items-center gap-2 text-mist">
               <Eye size={18} aria-hidden /> {t('watchers', { count: room.watching })}
@@ -198,17 +206,12 @@ function CopyLink({ code }: { code: string }) {
   );
 }
 
-const EDITION_WORDS: Record<EditionId, { name: TextKey; detail: TextKey }> = {
-  harbour: { name: 'editionHarbour', detail: 'editionHarbourDetail' },
-  city: { name: 'editionCity', detail: 'editionCityDetail' },
-};
-
 function EditionPicker({ selected, disabled }: { selected: EditionId; disabled: boolean }) {
   const t = useT();
   return (
     <fieldset disabled={disabled} className="mt-3">
       <legend className="mb-1.5 font-semibold">{t('edition')}</legend>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-2 grid-cols-3">
         {EDITION_IDS.map((id) => (
           <button
             key={id}
@@ -219,14 +222,13 @@ function EditionPicker({ selected, disabled }: { selected: EditionId; disabled: 
           >
             <span data-edition={id} className="block bg-felt">
               <span className="board-light block bg-linear-to-b from-felt-light to-felt pt-2">
-                <Scene edition={id} className="h-20 w-full" />
+                <Scene edition={id} className="h-24 w-full" />
               </span>
             </span>
-            <span className="flex items-center justify-between gap-2 px-3 pt-2 font-display text-lg leading-tight font-bold">
-              {t(EDITION_WORDS[id].name)}
-              {id === selected && <Check size={18} aria-hidden className="text-lamp" />}
+            <span className="flex items-center justify-between gap-1 px-1.5 py-2 font-display text-[0.8rem] sm:px-2.5 sm:text-[0.95rem] leading-tight font-bold">
+              {t(EDITION_NAME[id])}
+              {id === selected && <Check size={16} aria-hidden className="shrink-0 text-lamp max-sm:hidden" />}
             </span>
-            <span className="mt-0.5 block px-3 pb-2.5 text-sm text-mist">{t(EDITION_WORDS[id].detail)}</span>
           </button>
         ))}
       </div>
@@ -234,11 +236,12 @@ function EditionPicker({ selected, disabled }: { selected: EditionId; disabled: 
   );
 }
 
-const TOGGLES: { key: 'auctions' | 'jackpot' | 'doubleRentOnFullSet' | 'evenBuilding'; label: TextKey; detail: TextKey }[] = [
+const TOGGLES: { key: 'auctions' | 'jackpot' | 'doubleRentOnFullSet' | 'evenBuilding' | 'noRentInLockup'; label: TextKey; detail: TextKey }[] = [
   { key: 'auctions', label: 'ruleAuctions', detail: 'ruleAuctionsDetail' },
   { key: 'jackpot', label: 'ruleJackpot', detail: 'ruleJackpotDetail' },
   { key: 'doubleRentOnFullSet', label: 'ruleDoubleRent', detail: 'ruleDoubleRentDetail' },
   { key: 'evenBuilding', label: 'ruleEven', detail: 'ruleEvenDetail' },
+  { key: 'noRentInLockup', label: 'ruleNoRent', detail: 'ruleNoRentDetail' },
 ];
 
 function RulesForm({ rules, disabled }: { rules: HouseRules; disabled: boolean }) {

@@ -7,6 +7,7 @@ import {
   type OwnableTile,
   type PublicGameState,
 } from '@lanternport/shared';
+import { Star, hasStars } from '../art/Level.tsx';
 import { Picture } from '../art/Picture.tsx';
 import { tileColor } from '../board/tiles.ts';
 import { useT } from '../lib/language.ts';
@@ -39,6 +40,8 @@ export function Deed({ tile, game }: { tile: OwnableTile; game?: PublicGameState
         ? tile.rent.indexOf(owned as never)
         : tile.diceMultiplier.indexOf(owned as never);
 
+  const showStars = tile.kind === 'property' && game !== undefined && hasStars(game.rules.edition);
+
   return (
     <div className="overflow-hidden rounded-xl bg-paper text-ink shadow-[0_10px_30px_rgb(0_0_0/0.4)]">
       <div className="px-4 pt-3 pb-3" style={{ backgroundColor: tileColor(tile) }}>
@@ -57,7 +60,14 @@ export function Deed({ tile, game }: { tile: OwnableTile; game?: PublicGameState
             key={label}
             className={`flex justify-between rounded px-1.5 py-0.5 ${row === activeRow ? 'bg-lamp/60 font-bold' : ''}`}
           >
-            <dt>{label}</dt>
+            <dt className="flex items-center gap-2">
+              {label}
+              {showStars && (
+                <span aria-hidden className="flex">
+                  {Array.from({ length: row }, (_, i) => <Star key={i} className="size-4" />)}
+                </span>
+              )}
+            </dt>
             <dd>{value}</dd>
           </div>
         ))}

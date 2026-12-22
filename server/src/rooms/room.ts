@@ -23,6 +23,7 @@ import type {
   PlayerProfile,
   RoomState,
   SeatGrant,
+  Standing,
   TextKey,
   WatchGrant,
 } from '@lanternport/shared';
@@ -56,6 +57,8 @@ const AWAY_GRACE_MS = 45_000;
 /** Pause between steps taken for an absent player, so others can follow along. */
 const AUTOPLAY_STEP_MS = 3_000;
 
+const NO_GAMES: Standing = { wins: 0, losses: 0 };
+
 interface Seat extends PlayerProfile {
   id: PlayerId;
   sessionToken: string;
@@ -65,6 +68,8 @@ interface Seat extends PlayerProfile {
   disconnectedAt: number;
   /** When this player's latest chat messages were sent. */
   chattedAt: number[];
+  /** Every game this player has finished, here and in earlier rooms. */
+  standing: Standing;
 }
 
 export interface RoomListener {
@@ -84,6 +89,8 @@ export class Room {
   private game: GameState | null = null;
   /** The newest log line that players have been sent. */
   private sentLogId = 0;
+  /** The newest version that players have been sent. */
+  private sentVersion = 0;
   /** The current game, or the latest one while the next has not started. */
   private record: GameRecord | null = null;
   /** Sockets that follow the room without a seat. They never keep it alive. */
@@ -104,7 +111,7 @@ export class Room {
 
   // --- Seats -------------------------------------------------------------
 
-  join(profile: PlayerProfile, socketId: string, now: number): SeatGrant {
+  join(profile: PlayerProfile, socketId: string, now: number, standing: Standing = NO_GAMES): SeatGrant {
     if (this.game) throw new RoomError('joinTooLate');
     if (this.seats.length >= MAX_PLAYERS) throw new RoomError('roomFull');
     this.assertNameFree(profile.name);
@@ -126,6 +133,7 @@ export class Room {
       socketId,
       disconnectedAt: 0,
       chattedAt: [],
+      standing: { ...standing },
     };
     this.seats.push(seat);
     if (this.seats.length === 1) this.hostId = seat.id;
@@ -134,12 +142,16 @@ export class Room {
     return this.grant(seat);
   }
 
+  holdsSeat(playerId: PlayerId, sessionToken: string): boolean {
+    return this.seats.some((seat) => seat.id === playerId && seat.sessionToken === sessionToken);
+  }
+
   /** Returns the seat and the socket it replaces, if one was still connected. */
   resume(sessionToken: string, takeover: boolean, socketId: string, now: number) {
     const seat = this.seats.find((candidate) => candidate.sessionToken === sessionToken);
     if (!seat) throw new RoomError('seatGone');
     if (seat.socketId && !takeover) throw new RoomError('seatInUse');
-    const replacedSocketId = seat.socketId;
+    const replacedSocketId = seat.socketId === socketId ? null : seat.socketId;
     seat.socketId = socketId;
     this.lastActiveAt = now;
     if (this.wasEmpty && this.game) {
@@ -149,6 +161,7 @@ export class Room {
       restartTurnTimer(this.game, ctx);
       const { auction } = this.game;
       if (auction) auction.endsAt = Math.max(auction.endsAt, now + AUCTION_SECONDS * 1000);
+      this.game.moves = [];
       this.game.version += 1;
     }
     this.record?.note(`${seat.name} is back`, now);
@@ -239,6 +252,7 @@ export class Room {
     if (waiting) throw new RoomError('playerNotReady', { player: waiting.name });
     const seats = this.seats.map(({ id, name, color, token }) => ({ id, name, color, token }));
     this.sentLogId = 0;
+    this.sentVersion = 0;
     const game = createGame(seats, this.rules, this.context(now));
     this.record = new GameRecord(this.code, game, now);
     this.setGame(game, now);
@@ -330,13 +344,14 @@ export class Room {
       code: this.code,
       hostId: this.hostId,
       status: !this.game ? 'lobby' : this.game.status === 'finished' ? 'finished' : 'playing',
-      players: this.seats.map(({ id, name, color, token, ready, socketId }) => ({
+      players: this.seats.map(({ id, name, color, token, ready, socketId, standing }) => ({
         id,
         name,
         color,
         token,
         ready,
         connected: socketId !== null,
+        ...standing,
       })),
       rules: this.rules,
       watching: this.watchers.size,
@@ -352,7 +367,10 @@ export class Room {
     if (!this.game) return null;
     const log = this.game.log.filter(({ id }) => id > this.sentLogId);
     this.sentLogId = this.game.log.at(-1)?.id ?? this.sentLogId;
-    return { ...toPublic(this.game), log };
+    // Moves are news only once. Sent again, as when someone refreshes, tokens would walk again.
+    const moves = this.game.version === this.sentVersion ? [] : this.game.moves;
+    this.sentVersion = this.game.version;
+    return { ...toPublic(this.game), log, moves };
   }
 
   // --- Internals ---------------------------------------------------------
@@ -369,11 +387,23 @@ export class Room {
 
   private setGame(game: GameState, now: number, cause?: string): void {
     if (this.game && cause) this.record?.change(cause, this.game, game, now);
+    const hasResults = this.countResults(this.game, game);
     this.game = game;
     this.gameChangedAt = now;
     this.syncConnections();
     this.listener.gameChanged(this);
-    if (game.status === 'finished') this.listener.roomChanged(this);
+    if (hasResults) this.listener.roomChanged(this);
+  }
+
+  /** A crown for the winner, a loss for everyone else at the moment they go out. True if there was any. */
+  private countResults(before: GameState | null, after: GameState): boolean {
+    const known = before?.eliminatedIds.length ?? 0;
+    const out = after.eliminatedIds.slice(known);
+    for (const { id, standing } of this.seats) {
+      if (out.includes(id)) standing.losses += 1;
+      if (after.winnerId === id && before?.winnerId !== id) standing.wins += 1;
+    }
+    return out.length > 0 || after.status === 'finished';
   }
 
   private syncConnections(): void {

@@ -10,6 +10,7 @@ import { useState, type FormEvent } from 'react';
 import { createRoom, invitedCode, joinRoom, resumeSeat, toast, watchRoom } from '../lib/client.ts';
 import { forgetSeat, saveProfile, savedProfile, savedSeats, type SavedSeat } from '../lib/session.ts';
 import { Scene } from '../art/Scene.tsx';
+import { RulesButton } from '../panels/RulesModal.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Deed } from '../ui/Deed.tsx';
 import { LanguagePicker } from '../ui/LanguagePicker.tsx';
@@ -116,7 +117,10 @@ export function HomeScreen() {
       <section aria-label={t('play')} className="space-y-3">
         <div className="flex items-center justify-between">
           <VersionTag />
-          <LanguagePicker />
+          <div className="flex items-center gap-1">
+            <RulesButton />
+            <LanguagePicker />
+          </div>
         </div>
         <div className="glass space-y-6 rounded-3xl p-6">
         <ProfilePicker profile={profile} onChange={change} />

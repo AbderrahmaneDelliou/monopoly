@@ -1,6 +1,6 @@
 # Lanternport
 
-A real-time property trading board game for 2 to 8 friends in private rooms. No accounts.
+A real-time property trading board game for 2 to 10 friends in private rooms. No accounts.
 Read `PROGRESS.md` for what is done and what comes next.
 
 ## Commands
@@ -22,6 +22,7 @@ shared/src/editions/      One file per edition: its 40 tiles, 8 districts and 32
 shared/src/board.ts       Finds tiles: `getTile(game, index)`, `boardOf(game)`
 shared/src/cards.ts       Card effects and lookup
 shared/src/rules.ts       Read-only rule questions: rent, "can I build here?", net worth
+shared/src/rulebook.ts   The rules players read, built from the constants and the room's house rules
 shared/src/i18n/          English base catalogue, French, Arabic, and the translator
 shared/src/constants.ts   Rule numbers, house rule defaults, tokens, colours
 shared/src/protocol.ts    Typed Socket.io events, both directions
@@ -42,6 +43,8 @@ client/src/board/         Board, tiles, tokens, dice
 client/src/panels/        Actions, auction, trade, properties, players, chat with the game's events in it
 client/src/lib/spotlight.ts Lands that light up on the board and in the lists together
 client/src/lib/report.ts  Notes what went wrong in this browser, and saves the log file
+client/src/lib/turnAlert.ts  Sound, vibration and flash, once when your own turn begins
+client/src/art/Level.tsx  How built up a land is: houses and hotels, or stars
 client/src/lib/speed.ts   How fast tokens move, chosen by each player
 client/src/art/           Every drawing: one silhouette per tile, buildings, and the town scenes
 ```
@@ -76,7 +79,12 @@ client/src/art/           Every drawing: one silhouette per tile, buildings, and
 The rules follow the traditional ones for this kind of game. Known differences: buildings go up only on your
 own turn, a shortage of houses is first come first served, auctions run on a clock, and the first player is
 random. By choice of the owner of this project: auctions open at $50 and rise by at least $10, and property that is
-mortgaged changes hands in a trade without the 10% fee (it is still due after a bankruptcy). The start is bottom right and play runs clockwise.
+mortgaged changes hands in a trade without the 10% fee (it is still due after a bankruptcy).
+Trades need something on both sides, never cash for cash, and land sold for cash costs at least its listed price (half
+while mortgaged). Swaps are free, with a warning when one side gets under 75%. Whoever is locked up collects no rent, unless
+the host turns that house rule (`noRentInLockup`) off. The start is bottom right and play runs clockwise.
+
+A rule that changes also changes in `shared/src/rulebook.ts` and its texts (`rules...` in `i18n`).
 
 ## Problem reports
 
@@ -84,7 +92,12 @@ Players can save a log file (the button is in the toolbar). It holds the errors 
 game: every action, what the game said, and all changes in money and property. Read it from the top and find the
 first line that is wrong. Problems also go to the server's console as `PROBLEM`, which Render keeps for a while.
 Never put tokens, chat or deck order in it. Landing on somebody's land must always say something: rent, debt or
-`logNoRent`. The simulated games check that.
+why there is none (`noRentReason`). The simulated games check that.
+
+`game:state` carries the moves of a version once. A refresh gets none, or everybody would see the last roll again.
+
+Wins and losses are counted by each browser (`session.ts`) and shown to the room. There is no database, so they are lost with
+the browser's data, and players could edit them. Do not treat them as proof.
 
 People who watch have no `playerId`: `null` in the client, absent in `socket.data`. They get `PublicGameState` only.
 
@@ -98,7 +111,10 @@ To add one: its id and districts in `types.ts`, a file in `editions/`, its words
 pictures in `client/src/art/<id>.ts` and `Scene.tsx`, its colours in `client/src/index.css` (`[data-edition]`), and its
 name in the waiting room's picker. Types and tests point at whatever is missing.
 
-`.board-light` marks the parts of the board that are light in the city edition, and `.on-table` puts the
+Harbour is Lanternport, city is Brassgate, valley is Pinewhistle. In the valley each district has one drawing, shown once, twice
+or three times, and buildings show as stars (`hasStars`), five for a hotel.
+
+`.board-light` marks the parts of the board that are light in the city and valley editions, and `.on-table` puts the
 normal colours back for cards lying on it.
 
 ## Releases
@@ -109,7 +125,7 @@ file). The app shows it. Name the version in the commit message.
 
 ## Speed
 
-A home connection may be uploading to eight players, so keep messages small. `game:state` carries only
+A home connection may be uploading to ten players, so keep messages small. `game:state` carries only
 new log lines, and `playback.ts` adds them to the ones it has. The client build leaves `.br` and `.gz`
 copies that `server/src/static.ts` sends. Dice start moving on the click, before the server answers.
 

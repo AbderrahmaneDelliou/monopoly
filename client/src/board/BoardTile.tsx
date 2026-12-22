@@ -1,14 +1,12 @@
 import {
   DISTRICTS,
-  HOTEL_LEVEL,
   type EditionId,
   type Player,
   type PropertyState,
   type Tile,
 } from '@lanternport/shared';
 import { memo } from 'react';
-import { motion } from 'framer-motion';
-import { Hotel, House } from '../art/Building.tsx';
+import { BoardLevel } from '../art/Level.tsx';
 import { Picture } from '../art/Picture.tsx';
 import { PLAYER_HEX, TOKEN_ICON } from '../ui/theme.ts';
 import { tileColor, tilePlace, type Side } from './tiles.ts';
@@ -108,7 +106,7 @@ export const BoardTile = memo(function BoardTile({ tile, edition, property, owne
           className={`flex shrink-0 items-center justify-center ${isSideways ? 'h-full w-[17%] flex-col' : 'h-[20%] w-full'}`}
           style={{ backgroundColor: tileColor(tile) }}
         >
-          <StripContent tile={tile} buildings={property?.buildings ?? 0} />
+          <StripContent tile={tile} edition={edition} buildings={property?.buildings ?? 0} />
         </span>
       )}
       <span className={`flex min-h-0 min-w-0 flex-1 items-center text-center ${side === 'top' ? 'flex-col-reverse' : 'flex-col'}`}>
@@ -118,7 +116,7 @@ export const BoardTile = memo(function BoardTile({ tile, edition, property, owne
           <Picture
             edition={edition}
             index={tile.index}
-            className={isSideways ? 'w-[70%] shrink-0 @2xl:w-[30%]' : 'h-[55%] w-[80%] shrink-0 @2xl:h-[34%] @2xl:w-[66%]'}
+            className={isSideways ? 'w-[70%] shrink-0 @2xl:w-[30%]' : 'h-[55%] w-[80%] shrink-0 @2xl:h-[34%] @2xl:min-h-0 @2xl:shrink @2xl:w-[66%]'}
           />
           <span className={`flex min-w-0 items-center gap-[0.5cqmin] ${isSideways ? 'flex-col @2xl:flex-1' : side === 'top' ? 'flex-col-reverse' : 'flex-col'}`}>
             <span
@@ -150,7 +148,7 @@ function OwnerPlate({ owner }: { owner: Player }) {
   const Token = TOKEN_ICON[owner.token];
   return (
     <span
-      className="flex w-full shrink-0 items-center justify-center gap-[3%] px-[2%] py-[max(1px,0.2cqmin)] text-[max(9.5px,1.25cqmin)] leading-[1.25] tracking-[-0.02em] font-extrabold text-ink"
+      className="flex w-full shrink-0 items-center justify-center gap-[3%] border-t border-ink/30 px-[2%] py-[max(1px,0.2cqmin)] text-[max(9.5px,1.25cqmin)] leading-[1.25] tracking-[-0.02em] font-extrabold text-ink"
       style={{ backgroundColor: PLAYER_HEX[owner.color] }}
     >
       <Token aria-hidden strokeWidth={2.6} className="size-[1.15em] shrink-0" />
@@ -159,7 +157,7 @@ function OwnerPlate({ owner }: { owner: Player }) {
   );
 }
 
-function StripContent({ tile, buildings }: { tile: Tile; buildings: number }) {
+function StripContent({ tile, edition, buildings }: { tile: Tile; edition: EditionId; buildings: number }) {
   if (tile.kind !== 'property') return null;
   if (buildings === 0) {
     return (
@@ -168,11 +166,5 @@ function StripContent({ tile, buildings }: { tile: Tile; buildings: number }) {
       </span>
     );
   }
-  const isHotel = buildings === HOTEL_LEVEL;
-  return Array.from({ length: isHotel ? 1 : buildings }, (_, i) => (
-    // The key changes with the kind, so that a new hotel pops up too.
-    <motion.span key={`${isHotel}${i}`} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 16 }}>
-      {isHotel ? <Hotel className="size-[max(11px,2.7cqmin)]" /> : <House className="size-[max(7px,1.8cqmin)]" />}
-    </motion.span>
-  ));
+  return <BoardLevel edition={edition} buildings={buildings} />;
 }

@@ -10,6 +10,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useState } from 'react';
 import { act } from '../lib/client.ts';
 import { Button } from '../ui/Button.tsx';
+import { TradeCheck } from '../ui/TradeCheck.tsx';
 import { TokenDisc } from '../ui/TokenDisc.tsx';
 import { useT } from '../lib/language.ts';
 
@@ -79,6 +80,7 @@ function OfferCard({ game, trade, incoming, onCounter }: CardProps) {
         <dt className="text-ink/65">{t('youGive')}</dt>
         <dd className="font-semibold">{describe(incoming ? trade.receive : trade.give, t)}</dd>
       </dl>
+      <TradeCheck game={game} trade={trade} playerId={incoming ? trade.toId : trade.fromId} className="mt-2" />
       <div className="mt-2.5 flex gap-1.5">
         {incoming ? (
           <>

@@ -13,6 +13,7 @@ import {
 import { Tag } from 'lucide-react';
 import { Picture } from '../art/Picture.tsx';
 import { Button } from '../ui/Button.tsx';
+import { LandActions } from './LandActions.tsx';
 import { Deed } from '../ui/Deed.tsx';
 import { Modal } from '../ui/Modal.tsx';
 import { TokenDisc } from '../ui/TokenDisc.tsx';
@@ -64,6 +65,7 @@ export function TileModal({ index, game, playerId, onOffer, onClose }: Props) {
   const owner = ownerId ? getPlayer(game, ownerId) : null;
   const me = playerId ? getPlayer(game, playerId) : null;
   const canOffer = owner !== null && me !== null && owner.id !== me.id && !me.bankrupt && game.status === 'active';
+  const isMine = me !== null && owner?.id === me.id && game.status === 'active';
   const blocker = canOffer ? tradeTileBlocker(game, owner.id, index) : null;
   return (
     <Modal title={t.tile(index)} onClose={onClose}>
@@ -79,6 +81,7 @@ export function TileModal({ index, game, playerId, onOffer, onClose }: Props) {
         <p className="mb-3 rounded-xl bg-black/25 px-3 py-2 font-semibold">{t('notOwned')}</p>
       )}
       <Deed tile={tile} game={game} />
+      {isMine && <LandActions tile={tile} game={game} playerId={me.id} />}
       {canOffer && (
         <div className="mt-4 text-center">
           <Button tone="primary" size="lg" className="w-full" disabled={blocker !== null} onClick={() => onOffer(tile)}>

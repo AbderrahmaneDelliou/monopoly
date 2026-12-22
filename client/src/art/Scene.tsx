@@ -1,4 +1,5 @@
 import type { EditionId } from '@lanternport/shared';
+import type { ReactNode } from 'react';
 
 const WIDTH = 880;
 const GROUND = 240;
@@ -102,11 +103,54 @@ function Harbour() {
   );
 }
 
+/** Left edge, width and height of each peak, from back to front. */
+const PEAKS: [left: number, width: number, height: number][] = [
+  [-60, 330, 150], [520, 380, 170], [150, 400, 205], [330, 340, 150], [690, 300, 135],
+];
+/** Middle, height and ground of the pines. */
+const PINES: [x: number, height: number, ground: number][] = [
+  [40, 70, 222], [78, 52, 228], [120, 84, 226], [205, 60, 230], [640, 64, 228], [684, 88, 226], [728, 58, 230], [800, 76, 226], [842, 54, 230],
+];
+
+function Valley() {
+  return (
+    <>
+      <circle cx={655} cy={44} r={24} className="fill-window-lit" opacity={0.85} />
+      {PEAKS.map(([left, width, height], i) => {
+        const [middle, top] = [left + width * 0.46, GROUND - 24 - height];
+        return (
+          <g key={left} opacity={i % 2 ? 0.75 : 1}>
+            <path d={`M${left} ${GROUND}L${middle} ${top}L${left + width} ${GROUND}z`} className="fill-scenery" />
+            <path
+              d={`M${middle} ${top}l${-width * 0.09} ${height * 0.23} ${width * 0.05} ${-height * 0.06} ${width * 0.05} ${height * 0.08} ${width * 0.045} ${-height * 0.07} ${width * 0.055} ${height * 0.05}z`}
+              className="fill-window"
+            />
+          </g>
+        );
+      })}
+      <path d="M0 214c120-26 240-14 340 2s260 20 340 0 140-18 200-8v32H0z" className="fill-scenery" />
+      {PINES.map(([x, height, ground]) => (
+        <path
+          key={x}
+          d={`M${x} ${ground - height}l${height * 0.17} ${height * 0.34}h${-height * 0.07}l${height * 0.14} ${height * 0.3}h${-height * 0.08}l${height * 0.13} ${height * 0.36}h${-height * 0.58}l${height * 0.13} ${-height * 0.36}h${-height * 0.08}l${height * 0.14} ${-height * 0.3}h${-height * 0.07}z`}
+          className="fill-pine"
+        />
+      ))}
+      {/* Two lodges with the light on. */}
+      <path d="M392 228v-26l32-22 32 22v26zM486 232v-20l24-17 24 17v20z" className="fill-pine" />
+      <path d="M408 206h9v10h-9zM430 206h9v10h-9zM505 214h9v9h-9z" className="fill-window-lit" />
+    </>
+  );
+}
+
+const TOWNS: Record<EditionId, () => ReactNode> = { harbour: Harbour, city: City, valley: Valley };
+
 /** The edition's town along the bottom of whatever holds it. Its colours are in `index.css`. */
 export function Scene({ edition, className = '' }: { edition: EditionId; className?: string }) {
+  const Town = TOWNS[edition];
   return (
     <svg aria-hidden viewBox={`0 0 ${WIDTH} ${GROUND}`} preserveAspectRatio="xMidYMax slice" className={className}>
-      {edition === 'city' ? <City /> : <Harbour />}
+      <Town />
     </svg>
   );
 }

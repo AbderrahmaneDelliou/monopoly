@@ -93,7 +93,7 @@ function randomAction(state: GameState, random: () => number): [PlayerId, GameAc
       { type: 'mortgage', tileIndex: pick(ownable) },
       { type: 'unmortgage', tileIndex: pick(ownable) },
       { type: 'settleDebt' },
-      { type: 'proposeTrade', toId: pick(state.players).id, give: side(), receive: { cash: 20, tiles: [], releasePasses: 0 } },
+      { type: 'proposeTrade', toId: pick(state.players).id, give: side(), receive: { cash: 60 + Math.floor(random() * 500), tiles: [], releasePasses: 0 } },
       { type: 'acceptTrade', tradeId: pick(state.trades)?.id ?? 'none' },
       { type: 'declineTrade', tradeId: pick(state.trades)?.id ?? 'none' },
     ]),

@@ -3,7 +3,11 @@ import { Picture, deckTile } from '../art/Picture.tsx';
 import { Scene } from '../art/Scene.tsx';
 import { useT } from '../lib/language.ts';
 
-export const EDITION_NAME: Record<EditionId, TextKey> = { harbour: 'editionHarbour', city: 'editionCity' };
+export const EDITION_NAME: Record<EditionId, TextKey> = {
+  harbour: 'editionHarbour',
+  city: 'editionCity',
+  valley: 'editionValley',
+};
 
 const DECKS: { deck: DeckId; className: string }[] = [
   { deck: 'tide', className: 'left-[5%] -rotate-6' },

@@ -15,12 +15,15 @@ import type {
   ShareInfo,
   WatchGrant,
 } from '@lanternport/shared';
-import { enqueue, showNow } from './playback.ts';
+import { enqueue, showNow, viewStore } from './playback.ts';
 import { note, saveLogFile } from './report.ts';
 import {
+  addResults,
+  countResults,
   forgetSeat,
   releaseTabSeat,
   savedSeats,
+  savedStanding,
   saveSeat,
   saveTabWatch,
   tabSeat,
@@ -152,9 +155,10 @@ function setAddress(code: string | null): void {
 }
 
 function enterRoom({ playerId, sessionToken, room, game, chat }: SeatGrant): void {
-  const name = room.players.find((player) => player.id === playerId)?.name ?? '';
+  const me = room.players.find((player) => player.id === playerId)!;
   saveTabWatch(null);
-  saveSeat({ code: room.code, sessionToken, name });
+  saveSeat({ code: room.code, sessionToken, name: me.name });
+  countResults(me);
   setAddress(room.code);
   showNow(game, playerId);
   clientStore.set({ room, playerId, chat, restoring: false });
@@ -168,13 +172,13 @@ function exitRoom(): void {
 }
 
 export async function createRoom(profile: PlayerProfile): Promise<void> {
-  const result = await request<SeatGrant>((ack) => socket.emit('room:create', profile, ack));
+  const result = await request<SeatGrant>((ack) => socket.emit('room:create', { profile, standing: savedStanding() }, ack));
   if (result.ok) enterRoom(result.data);
   else toast(result.error, 'error');
 }
 
 export async function joinRoom(code: string, profile: PlayerProfile): Promise<void> {
-  const result = await request<SeatGrant>((ack) => socket.emit('room:join', { code, profile }, ack));
+  const result = await request<SeatGrant>((ack) => socket.emit('room:join', { code, profile, standing: savedStanding() }, ack));
   if (result.ok) enterRoom(result.data);
   else toast(result.error, 'error');
 }
@@ -205,7 +209,12 @@ export async function resumeSeat(seat: SavedSeat, takeover: boolean): Promise<Re
 
 export async function leaveRoom(): Promise<void> {
   const seat = tabSeat();
+  const { room, playerId } = clientStore.get();
+  const inGame = viewStore.get().game?.players.find((player) => player.id === playerId);
+  // The seat goes with the player, so nobody else can count this one.
+  const givesUp = room?.status === 'playing' && inGame !== undefined && !inGame.bankrupt;
   if (!(await run((ack) => socket.emit('room:leave', ack)))) return;
+  if (givesUp) addResults({ wins: 0, losses: 1 });
   if (seat) forgetSeat(seat.sessionToken);
   exitRoom();
 }
@@ -219,6 +228,8 @@ async function restoreSeat(): Promise<void> {
     const result = await resumeSeat(own, true);
     if (result.ok) return;
     if (!socket.connected) return; // Dropped again. The next hello retries.
+    // Slow is not the same as gone, so keep asking and never give the seat away.
+    if (result.error.key === 'noAnswer') return restoreSeat();
     forgetSeat(own.sessionToken);
     if (clientStore.get().room) toast(result.error, 'error');
   } else {
@@ -297,6 +308,8 @@ socket.on('room:state', (room) => {
     // As on the server: the next game counts its log lines from the start again.
     clientStore.set({ chat: clientStore.get().chat.map((message) => ({ ...message, afterLogId: 0 })) });
   }
+  const me = room.players.find((player) => player.id === clientStore.get().playerId);
+  if (me) countResults(me);
   clientStore.set({ room });
 });
 socket.on('game:state', (game) => {

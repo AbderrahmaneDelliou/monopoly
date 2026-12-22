@@ -26,6 +26,7 @@
   --color-window: #1d463d;
   --color-window-lit: #f3c969;
   --color-water: #174a4b;
+  --color-pine: #0b211d;
 }
 
 /* The lines between lands, and their corners. */
@@ -62,27 +63,73 @@
   --color-window-lit: #ffb35c;
 }
 
-/* The open middle and the corners, where text is dark on light. */
-[data-edition='city'] .board-light {
+/* Pinewhistle, the valley edition: a dusky violet table under a board the colour of fresh snow. */
+[data-edition='valley'],
+[data-edition='valley'] :is(dialog, .on-table) {
+  --color-board: #e6eaf0;
+  --color-tile: var(--color-board);
+  --color-tile-line: #8089a0;
+  --tile-gap: 1px;
+  --tile-round: 0;
+  --color-night: #171826;
+  --color-felt: #2e3052;
+  --color-felt-light: #43467a;
+  --color-paper: #fbfbfd;
+  --color-ink: #1c2536;
+  --color-mist: #b3b8d2;
+  --color-lamp: #8fdcc0;
+  --color-lamp-bright: #aeebd4;
+  --color-lamp-deep: #3f8a70;
+  --color-alarm: #ff9a8a;
+  --color-glass: rgb(38 40 66 / 0.92);
+  --color-well: rgb(0 0 0 / 0.25);
+  --color-control: rgb(255 255 255 / 0.12);
+  --color-control-hover: rgb(255 255 255 / 0.2);
+  --color-scenery: #20223c;
+  --color-window: #3a3d66;
+  --color-window-lit: #ffe2a0;
+}
+
+/* The open middle and the corners, where text is dark on light. Each light edition names its own shades. */
+[data-edition='city'] {
+  --board-text: #1b2836;
+  --board-mist: #4f5661;
+  --board-lamp: #ad4319;
+  --board-lamp-bright: #c4501f;
+  --board-lamp-deep: #742a0d;
+  --board-shade: #6b5f4c;
+  --board-window-lit: #f3d9a0;
+}
+[data-edition='valley'] {
+  --board-text: #1c2536;
+  --board-mist: #505a70;
+  --board-lamp: #1f6a55;
+  --board-lamp-bright: #277f67;
+  --board-lamp-deep: #124437;
+  --board-shade: #58648a;
+  --board-window-lit: #ffd98a;
+}
+:is([data-edition='city'], [data-edition='valley']) .board-light {
   --color-felt: var(--color-board);
   --color-felt-light: var(--color-board);
-  --color-paper: #1b2836;
+  --color-paper: var(--board-text);
   --color-ink: #ffffff;
-  --color-mist: #4f5661;
-  --color-lamp: #ad4319;
-  --color-lamp-bright: #c4501f;
-  --color-lamp-deep: #742a0d;
+  --color-mist: var(--board-mist);
+  --color-lamp: var(--board-lamp);
+  --color-lamp-bright: var(--board-lamp-bright);
+  --color-lamp-deep: var(--board-lamp-deep);
   --color-alarm: #a92a1c;
-  --color-control: rgb(27 40 54 / 0.12);
-  --color-control-hover: rgb(27 40 54 / 0.2);
+  --color-control: color-mix(in srgb, var(--board-text) 12%, transparent);
+  --color-control-hover: color-mix(in srgb, var(--board-text) 20%, transparent);
   --color-well: rgb(255 255 255 / 0.78);
-  --color-scenery: color-mix(in srgb, var(--color-board), #6b5f4c 16%);
-  --color-window: color-mix(in srgb, var(--color-board), #6b5f4c 5%);
-  --color-window-lit: #f3d9a0;
+  --color-scenery: color-mix(in srgb, var(--color-board), var(--board-shade) 16%);
+  --color-window: color-mix(in srgb, var(--color-board), var(--board-shade) 5%);
+  --color-window-lit: var(--board-window-lit);
+  --color-pine: color-mix(in srgb, var(--color-board), var(--board-shade) 34%);
   color: var(--color-paper);
 }
 
-/* The harbour's own town colours, for its preview while the city edition is chosen. */
+/* The harbour's own town colours, for its preview while another edition is chosen. */
 [data-edition='harbour'] > .board-light {
   --color-felt: #12332c;
   --color-felt-light: #1b4a3f;
@@ -261,7 +308,38 @@ dialog.drawer[open] {
   backface-visibility: hidden;
 }
 
+/* A frame around the whole screen when your turn begins. */
+.turn-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 6px var(--color-lamp), inset 0 0 70px var(--color-lamp);
+  animation: turn-flash 0.6s ease-in-out 3 both;
+}
+
+.turn-banner {
+  padding: 0.15em 0.6em;
+  background: var(--color-lamp);
+  color: var(--color-ink);
+}
+
+@keyframes turn-flash {
+  from,
+  to {
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  /* Still there, but without the blinking. */
+  .turn-flash {
+    animation: none;
+  }
+
   *,
   ::before,
   ::after,

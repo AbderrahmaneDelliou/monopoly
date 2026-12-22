@@ -3,10 +3,10 @@ import type { HouseRules } from './types.ts';
 export const GAME_NAME = 'Lanternport';
 
 /** Bump whenever the socket contract changes in a way an older client cannot handle. */
-export const PROTOCOL_VERSION = 7;
+export const PROTOCOL_VERSION = 8;
 
 export const MIN_PLAYERS = 2;
-export const MAX_PLAYERS = 8;
+export const MAX_PLAYERS = 10;
 
 export const START_SALARY = 200;
 export const LOCKUP_FEE = 50;
@@ -32,6 +32,8 @@ export const AUCTION_EXTEND_SECONDS = 8;
 export const AUCTION_OPENING_BID = 50;
 export const AUCTION_MIN_INCREMENT = 10;
 
+/** A trade gets a warning when one side is worth less than this share of the other. */
+export const FAIR_TRADE_PERCENT = 75;
 export const MAX_OPEN_TRADES = 3;
 export const LOG_LIMIT = 80;
 export const NAME_MAX_LENGTH = 16;
@@ -44,6 +46,9 @@ export const CHAT_BURST_MS = 6000;
 /** People who may watch one room without a seat. */
 export const MAX_WATCHERS = 20;
 export const ERROR_REPORT_MAX_LENGTH = 2000;
+
+/** The most wins or losses a player can arrive with. */
+export const MAX_COUNTED_GAMES = 9999;
 
 export const ROOM_CODE_LENGTH = 4;
 /** Letters only, without I and O, so codes survive being read aloud. */
@@ -60,6 +65,7 @@ export const DEFAULT_HOUSE_RULES: HouseRules = {
   turnTimerSeconds: null,
   doubleRentOnFullSet: true,
   evenBuilding: true,
+  noRentInLockup: true,
 };
 
 export const PLAYER_COLORS = [
@@ -71,6 +77,8 @@ export const PLAYER_COLORS = [
   'rose',
   'lime',
   'cyan',
+  'white',
+  'brown',
 ] as const;
 
 /** Original token set: things from around a harbour town, then from a big city. Any edition can use all. */

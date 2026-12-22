@@ -5,6 +5,7 @@ import {
   EDITION_IDS,
   EMOTES,
   ERROR_REPORT_MAX_LENGTH,
+  MAX_COUNTED_GAMES,
   NAME_MAX_LENGTH,
   PLAYER_COLORS,
   ROOM_CODE_LENGTH,
@@ -12,7 +13,7 @@ import {
   TOKENS,
   TURN_TIMER_OPTIONS,
 } from '@lanternport/shared';
-import type { GameAction, HouseRules, PlayerProfile, TextKey } from '@lanternport/shared';
+import type { GameAction, HouseRules, PlayerProfile, Standing, TextKey } from '@lanternport/shared';
 import { z } from 'zod';
 
 /** Problems a person can fix get their own text. Anything else did not come from our client. */
@@ -45,7 +46,12 @@ export const codeSchema = z
   .transform((code) => code.trim().toUpperCase())
   .pipe(z.string().length(ROOM_CODE_LENGTH, 'codeLength' satisfies TextKey));
 
-export const joinSchema = z.object({ code: codeSchema, profile: profileSchema });
+/** Kept by the browser, because there are no accounts. It is only for show, so a tall story does no harm. */
+const count = z.number().int().min(0).max(MAX_COUNTED_GAMES);
+const standingSchema: z.ZodType<Standing> = z.object({ wins: count, losses: count });
+
+export const createSchema = z.object({ profile: profileSchema, standing: standingSchema.optional() });
+export const joinSchema = createSchema.extend({ code: codeSchema });
 
 export const resumeSchema = z.object({
   code: codeSchema,
@@ -61,6 +67,7 @@ export const rulesSchema: z.ZodType<Partial<HouseRules>> = z.strictObject({
   turnTimerSeconds: z.literal(TURN_TIMER_OPTIONS).optional(),
   doubleRentOnFullSet: z.boolean().optional(),
   evenBuilding: z.boolean().optional(),
+  noRentInLockup: z.boolean().optional(),
 });
 
 export const actionSchema: z.ZodType<GameAction> = z.discriminatedUnion('type', [

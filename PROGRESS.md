@@ -1,6 +1,6 @@
 # Progress
 
-**All six phases are complete, plus translations, a second edition and self-hosting.** Next: review each part and improve it.
+**All six phases are complete, plus translations, three editions and self-hosting.** Next: review each part and improve it.
 
 ## Phase 1: Project setup and architecture
 
@@ -53,6 +53,9 @@
   light up, stronger player colours, slower tokens with a speed choice, houses and hotels you can see
 - [x] v1.4.0: a wider and larger board, lands in one quiet colour with silhouettes, better houses and hotels,
   watching without a seat, a log file for bug reports, offers from a land's card, 24 reactions, auctions from $50
+- [x] v1.5.0: the rules, readable from every screen and matching the room, up to 10 players, a third edition (Pinewhistle) with
+  stars for the level, pictures in the theme menu, a refresh that no longer replays the last roll, build and mortgage buttons
+  on a land's card, crowns and losses, fair trades, no rent while locked up, an alert when your turn begins
 - [ ] Let a player take their seat back when the internet link changes mid-game
 - [x] The internet link and `host-game.cmd` work on a real Windows computer
 - [x] Put the game on Render: https://lanternport.onrender.com

@@ -1,5 +1,6 @@
 import {
   getPlayer,
+  landValue,
   isEmptySide,
   tilesOwnedBy,
   tradeBlocker,
@@ -16,6 +17,7 @@ import { spotlight } from '../lib/spotlight.ts';
 import { act } from '../lib/client.ts';
 import { Button } from '../ui/Button.tsx';
 import { Modal } from '../ui/Modal.tsx';
+import { TradeCheck } from '../ui/TradeCheck.tsx';
 import { TokenDisc } from '../ui/TokenDisc.tsx';
 import { useT } from '../lib/language.ts';
 
@@ -38,7 +40,7 @@ export function TradeModal({ game, playerId, counterTo, wanted, onClose }: Props
     counterTo?.fromId ?? (wanted && game.properties[wanted.index]?.ownerId) ?? partners[0]?.id ?? '',
   );
   const [give, setGive] = useState(
-    counterTo?.receive ?? (wanted ? { ...EMPTY, cash: Math.min(wanted.price, getPlayer(game, playerId).cash) } : EMPTY),
+    counterTo?.receive ?? (wanted ? { ...EMPTY, cash: Math.min(landValue(game, wanted), getPlayer(game, playerId).cash) } : EMPTY),
   );
   const [receive, setReceive] = useState(counterTo?.give ?? (wanted ? { ...EMPTY, tiles: [wanted.index] } : EMPTY));
   const [pending, setPending] = useState(false);
@@ -93,6 +95,9 @@ export function TradeModal({ game, playerId, counterTo, wanted, onClose }: Props
         <SideEditor title={t('youGive')} game={game} ownerId={playerId} side={give} onChange={setGive} />
         <SideEditor title={t('playerGives', { player: partner.name })} game={game} ownerId={partnerId} side={receive} onChange={setReceive} />
       </div>
+      {!(isEmptySide(give) && isEmptySide(receive)) && (
+        <TradeCheck game={game} trade={{ fromId: playerId, toId: partnerId, give, receive }} playerId={playerId} className="mt-4" />
+      )}
       <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
         {problem && <p className="text-sm text-mist">{t.message(problem)}</p>}
         <Button tone="primary" disabled={pending || problem !== null} onClick={send}>

@@ -65,7 +65,7 @@ export function ProfilePicker({
       </fieldset>
       <fieldset>
         <legend className="mb-2 font-semibold">{t('color')}</legend>
-        <div className="grid grid-cols-8 gap-1.5">
+        <div className="grid grid-cols-10 gap-1.5">
           {PLAYER_COLORS.map((color) => (
             <button
               key={color}
@@ -75,7 +75,7 @@ export function ProfilePicker({
               aria-pressed={color === profile.color}
               disabled={takenColors.includes(color)}
               onClick={() => onChange({ ...profile, color })}
-              className="aspect-square cursor-pointer rounded-full border-4 border-transparent transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-20 aria-pressed:border-paper"
+              className="aspect-square cursor-pointer rounded-full border-4 border-transparent bg-clip-padding transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-20 aria-pressed:border-paper"
               style={{ backgroundColor: PLAYER_HEX[color] }}
             />
           ))}

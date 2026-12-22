@@ -7,19 +7,20 @@ import {
   type TradeOffer,
 } from '@lanternport/shared';
 import { ArrowLeftRight, Building2, MessageCircle } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Board } from '../board/Board.tsx';
 import { Dice } from '../board/Dice.tsx';
 import { clientStore } from '../lib/client.ts';
 import { viewStore } from '../lib/playback.ts';
 import { useStore } from '../lib/store.ts';
+import { turnAlertStore } from '../lib/turnAlert.ts';
 import { ActionPanel } from '../panels/ActionPanel.tsx';
 import { AuctionPanel } from '../panels/AuctionPanel.tsx';
 import { CardReveal } from '../panels/CardReveal.tsx';
 import { ChatPanel } from '../panels/ChatPanel.tsx';
 import { LandBar } from '../panels/LandBar.tsx';
 import { ManageDrawer } from '../panels/ManageDrawer.tsx';
-import { PlayerList } from '../panels/PlayerList.tsx';
+import { CROWDED_LIMIT, PlayerList } from '../panels/PlayerList.tsx';
 import { TileModal } from '../panels/TileModal.tsx';
 import { Toolbar } from '../panels/Toolbar.tsx';
 import { TradeModal } from '../panels/TradeModal.tsx';
@@ -61,6 +62,18 @@ export function GameScreen({ game, room, playerId }: Props) {
 
   const me = playerId ? getPlayer(game, playerId) : null;
   const actingId = actingPlayerId(game);
+  const flashing = useStore(turnAlertStore, (state) => state.flashing);
+  const isMyMove = playerId !== null && actingId === playerId && game.status === 'active';
+  // Seen from another tab, where nothing else on this page is.
+  useEffect(() => {
+    if (!isMyMove) return;
+    const title = document.title;
+    document.title = `● ${t('yourTurn')} · ${title}`;
+    return () => {
+      document.title = title;
+    };
+  }, [isMyMove, t]);
+
   const landInPlay = game.auction?.tileIndex ?? positions[actingId ?? game.turn.playerId] ?? 0;
   const isPlaying = me !== null && !me.bankrupt && game.status === 'active';
 
@@ -94,8 +107,10 @@ export function GameScreen({ game, room, playerId }: Props) {
       </div>
       <LandBar game={game} index={landInPlay} onOpen={openTile} />
 
+      {flashing && isMyMove && <div aria-hidden className="turn-flash" />}
+
       <aside className="glass flex min-h-0 flex-col gap-3 rounded-2xl p-3 lg:min-w-0 lg:max-w-md lg:flex-1">
-        <Toolbar code={room.code} watching={room.watching} hasSeat={me !== null} canLeaveFreely={!isPlaying} />
+        <Toolbar code={room.code} rules={game.rules} watching={room.watching} hasSeat={me !== null} canLeaveFreely={!isPlaying} />
         <div className="flex min-h-0 flex-col gap-3 lg:overflow-y-auto lg:p-0.5">
           <TradeOffers game={game} playerId={playerId} onCounter={(counterTo) => setDialog({ type: 'trade', counterTo })} />
           <PlayerList
@@ -106,7 +121,7 @@ export function GameScreen({ game, room, playerId }: Props) {
             onOpenTile={openTile}
           />
         </div>
-        <ChatPanel game={game} playerId={playerId} className="h-80 lg:h-auto lg:min-h-56 lg:flex-1" />
+        <ChatPanel game={game} playerId={playerId} className={`h-80 lg:h-auto lg:flex-1 ${game.players.length > CROWDED_LIMIT ? 'lg:min-h-44' : 'lg:min-h-56'}`} />
         {isPlaying ? (
           <div className="sticky bottom-0 z-10 grid grid-cols-[1fr_1fr_auto] gap-2 lg:grid-cols-2 max-lg:-mx-3 max-lg:-mb-3 max-lg:rounded-b-2xl max-lg:bg-night max-lg:p-3">
             <Button onClick={openManage}>

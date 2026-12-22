@@ -10,7 +10,7 @@ import { tokenSpot } from './tiles.ts';
 /** Spreads tokens that share a tile, in units of a token's width. */
 function offsets(count: number, place: number): [number, number] {
   if (count === 1) return [0, 0];
-  const columns = count > 4 ? 3 : 2;
+  const columns = count > 9 ? 4 : count > 4 ? 3 : 2;
   const rows = Math.ceil(count / columns);
   return [(place % columns) - (columns - 1) / 2, Math.floor(place / columns) - (rows - 1) / 2];
 }

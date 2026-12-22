@@ -1,15 +1,18 @@
-import { PLAYER_COLORS, TOKENS, type PlayerProfile } from '@lanternport/shared';
+import { PLAYER_COLORS, TOKENS, type PlayerProfile, type Standing } from '@lanternport/shared';
 
 export interface SavedSeat {
   code: string;
   sessionToken: string;
   name: string;
+  /** The results the server had for this seat when they were last added to this browser's own. */
+  counted?: Standing;
 }
 
 const SEATS_KEY = 'lanternport:seats';
 const TAB_KEY = 'lanternport:tab-seat';
 const TAB_WATCH_KEY = 'lanternport:tab-watch';
 const PROFILE_KEY = 'lanternport:profile';
+const STANDING_KEY = 'lanternport:standing';
 const MAX_SAVED_SEATS = 5;
 
 function read<T>(storage: Storage, key: string): T | null {
@@ -48,9 +51,11 @@ export function saveTabWatch(code: string | null): void {
 }
 
 export function saveSeat(seat: SavedSeat): void {
+  const known = savedSeats().find((other) => other.sessionToken === seat.sessionToken);
   const others = savedSeats().filter((other) => other.sessionToken !== seat.sessionToken);
-  write(localStorage, SEATS_KEY, [seat, ...others].slice(0, MAX_SAVED_SEATS));
-  write(sessionStorage, TAB_KEY, seat);
+  const entry = { counted: known?.counted, ...seat };
+  write(localStorage, SEATS_KEY, [entry, ...others].slice(0, MAX_SAVED_SEATS));
+  write(sessionStorage, TAB_KEY, entry);
 }
 
 export function forgetSeat(sessionToken: string): void {
@@ -62,6 +67,27 @@ export function forgetSeat(sessionToken: string): void {
 /** Lets go of the seat in this tab, but keeps it available for rejoining. */
 export function releaseTabSeat(): void {
   write(sessionStorage, TAB_KEY, null);
+}
+
+/** Every game this browser has finished. */
+export function savedStanding(): Standing {
+  const saved = read<Partial<Standing>>(localStorage, STANDING_KEY);
+  return { wins: saved?.wins ?? 0, losses: saved?.losses ?? 0 };
+}
+
+export function addResults({ wins, losses }: Standing): void {
+  const total = savedStanding();
+  write(localStorage, STANDING_KEY, { wins: total.wins + wins, losses: total.losses + losses });
+}
+
+/** Adds what is new since last time, so that a refresh never counts a game twice. */
+export function countResults({ wins, losses }: Standing): void {
+  const seat = tabSeat();
+  if (!seat) return;
+  const counted = seat.counted ?? { wins, losses };
+  if (seat.counted && counted.wins === wins && counted.losses === losses) return;
+  addResults({ wins: Math.max(0, wins - counted.wins), losses: Math.max(0, losses - counted.losses) });
+  saveSeat({ ...seat, counted: { wins, losses } });
 }
 
 export function savedProfile(): PlayerProfile {

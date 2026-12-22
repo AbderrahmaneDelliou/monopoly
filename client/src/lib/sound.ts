@@ -113,9 +113,16 @@ const SOUNDS = {
   },
   bid: () => tone({ frequency: 980, duration: 0.07, type: 'square', gain: 0.14 }),
   turn: () => {
-    tone({ frequency: 587, duration: 0.14 });
-    tone({ frequency: 880, at: 0.12, duration: 0.24 });
+    // Two knocks, then a rising call that ends on a ringing note. Nothing else in the game sounds like it.
+    [0, 0.11].forEach((at) => knock(at, 1100, 1.5));
+    [494, 740, 988].forEach((frequency, i) => {
+      const at = 0.24 + i * 0.13;
+      const duration = i === 2 ? 0.9 : 0.2;
+      tone({ frequency, at, duration, type: 'triangle', gain: 0.75 });
+      tone({ frequency: frequency * 2, at, duration: duration * 0.7, gain: 0.18 });
+    });
   },
+  release: () => [587, 880].forEach((frequency, i) => tone({ frequency, at: i * 0.12, duration: 0.2 })),
   message: () => [740, 990].forEach((frequency, i) => tone({ frequency, at: i * 0.06, duration: 0.1, gain: 0.22 })),
   offer: () => [660, 830].forEach((frequency, i) => tone({ frequency, at: i * 0.1, duration: 0.2 })),
   out: () => [392, 330, 262, 196].forEach((frequency, i) => tone({ frequency, at: i * 0.16, duration: 0.28, type: 'triangle' })),
@@ -132,7 +139,7 @@ export function play(name: SoundName): void {
   SOUNDS[name]();
 }
 
-/** Which sound goes with which event. Turn changes are handled apart: only your own turn chimes. */
+/** Which sound goes with which event. Turn changes are handled apart, in `turnAlert.ts`. */
 export const LOG_SOUNDS: Partial<Record<LogKind, SoundName>> = {
   salary: 'cash',
   income: 'cash',
@@ -145,7 +152,7 @@ export const LOG_SOUNDS: Partial<Record<LogKind, SoundName>> = {
   build: 'build',
   jackpot: 'win',
   lockup: 'lockup',
-  release: 'turn',
+  release: 'release',
   auction: 'bell',
   bid: 'bid',
   tradeOffer: 'offer',

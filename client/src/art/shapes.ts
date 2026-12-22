@@ -6,8 +6,8 @@
 /** `fill` adds to the silhouette, `cut` takes away from what was drawn before it. */
 export type Ink = 'fill' | 'cut';
 
-/** One step of a picture: an SVG path that is filled, or drawn as a line of the given width. */
-export type Shape = readonly [ink: Ink, path: string, line?: number];
+/** One step of a picture: an SVG path that is filled, or drawn as a line of the given width, perhaps moved. */
+export type Shape = readonly [ink: Ink, path: string, line?: number, transform?: string];
 
 /** Pictures are drawn in a box this wide and high. Things stand on the ground at y = 42. */
 export const PICTURE_SIZE = { width: 64, height: 44 } as const;

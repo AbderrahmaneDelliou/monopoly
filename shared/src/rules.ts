@@ -5,7 +5,7 @@
  * `...Blocker` functions return why something is not allowed, or `null` when it is.
  */
 import { boardOf, getTile, isOwnable, tilesInDistrict } from './board.ts';
-import { AUCTION_MIN_INCREMENT, AUCTION_OPENING_BID, HOTEL_LEVEL, MORTGAGE_INTEREST_PERCENT } from './constants.ts';
+import { AUCTION_MIN_INCREMENT, AUCTION_OPENING_BID, FAIR_TRADE_PERCENT, HOTEL_LEVEL, LOCKUP_FEE, MORTGAGE_INTEREST_PERCENT } from './constants.ts';
 import { DISTRICTS } from './editions/index.ts';
 import type { Message, TextKey } from './i18n/types.ts';
 import type {
@@ -79,6 +79,14 @@ export function rentFor(state: PublicGameState, tile: OwnableTile, diceTotal: nu
   const owned = tilesOwnedBy(state, ownerId).filter((other) => other.kind === tile.kind).length;
   if (tile.kind === 'transit') return tile.rent[owned - 1] ?? 0;
   return (tile.diceMultiplier[owned - 1] ?? 0) * diceTotal;
+}
+
+/** Why the owner gets nothing for a visit, as the log entry that says so, or `null` when rent is due. */
+export function noRentReason(state: PublicGameState, tileIndex: number): TextKey | null {
+  const { ownerId, mortgaged } = getProperty(state, tileIndex);
+  if (mortgaged) return 'logNoRent';
+  const lockedUp = ownerId !== null && getPlayer(state, ownerId).lockupTurns !== null;
+  return lockedUp && state.rules.noRentInLockup ? 'logNoRentLockup' : null;
 }
 
 export function houseCost(tile: PropertyTile): number {
@@ -241,7 +249,54 @@ export function tradeBlocker(
   { fromId, toId, give, receive }: Pick<TradeOffer, 'fromId' | 'toId' | 'give' | 'receive'>,
 ): Message | null {
   if (isEmptySide(give) && isEmptySide(receive)) return because('tradeEmpty');
-  return tradeSideBlocker(state, fromId, give) ?? tradeSideBlocker(state, toId, receive);
+  return (
+    tradeSideBlocker(state, fromId, give) ??
+    tradeSideBlocker(state, toId, receive) ??
+    giftBlocker(give, receive) ??
+    cheapSaleBlocker(state, give, receive) ??
+    cheapSaleBlocker(state, receive, give)
+  );
+}
+
+const isCashOnly = (side: TradeSide) => side.tiles.length === 0 && side.releasePasses === 0;
+
+/** Nobody hands over something for nothing, not even for a token amount. */
+function giftBlocker(give: TradeSide, receive: TradeSide): Message | null {
+  if (isEmptySide(give) || isEmptySide(receive)) return because('tradeOneSided');
+  return isCashOnly(give) && isCashOnly(receive) ? because('tradeCashForCash') : null;
+}
+
+/** Land that is not swapped for other land costs at least what it is worth. */
+function cheapSaleBlocker(state: PublicGameState, sold: TradeSide, paid: TradeSide): Message | null {
+  if (sold.tiles.length === 0 || paid.tiles.length > 0) return null;
+  const lowest = sideValue(state, sold);
+  return sideValue(state, paid) < lowest ? { key: 'tradeTooCheap', params: { amount: { money: lowest } } } : null;
+}
+
+/** The listed price, less what it takes to pay back the bank while it is mortgaged. */
+export function landValue(state: PublicGameState, tile: OwnableTile): number {
+  return getProperty(state, tile.index).mortgaged ? tile.price - tile.mortgage : tile.price;
+}
+
+/** What one side of a trade is worth in cash. A release pass counts as the payment it saves. */
+export function sideValue(state: PublicGameState, side: TradeSide): number {
+  const land = side.tiles.reduce((total, index) => {
+    const tile = getTile(state, index);
+    return isOwnable(tile) ? total + landValue(state, tile) : total;
+  }, 0);
+  return side.cash + side.releasePasses * LOCKUP_FEE + land;
+}
+
+/** Who gets clearly less than they give, if anyone. Only a warning: full districts can be worth it. */
+export function tradeLoser(
+  state: PublicGameState,
+  { fromId, toId, give, receive }: Pick<TradeOffer, 'fromId' | 'toId' | 'give' | 'receive'>,
+): PlayerId | null {
+  if (isEmptySide(give) || isEmptySide(receive)) return null;
+  const [given, gained] = [sideValue(state, give), sideValue(state, receive)];
+  const isUnfair = Math.min(given, gained) * 100 < Math.max(given, gained) * FAIR_TRADE_PERCENT;
+  if (!isUnfair) return null;
+  return given > gained ? fromId : toId;
 }
 
 export function isEmptySide(side: TradeSide): boolean {
@@ -251,8 +306,8 @@ export function isEmptySide(side: TradeSide): boolean {
 /** Cash, plus properties at price (half if mortgaged), plus buildings at what they cost. */
 export function netWorth(state: PublicGameState, playerId: PlayerId): number {
   return tilesOwnedBy(state, playerId).reduce((total, tile) => {
-    const { mortgaged, buildings } = getProperty(state, tile.index);
+    const { buildings } = getProperty(state, tile.index);
     const built = tile.kind === 'property' ? buildings * houseCost(tile) : 0;
-    return total + (mortgaged ? tile.price - tile.mortgage : tile.price) + built;
+    return total + landValue(state, tile) + built;
   }, getPlayer(state, playerId).cash);
 }

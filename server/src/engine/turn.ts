@@ -12,6 +12,7 @@ import {
   getProperty,
   getTile,
   isOwnable,
+  noRentReason,
   rentFor,
   tilesOwnedBy,
 } from '@lanternport/shared';
@@ -161,16 +162,19 @@ function land(state: GameState, ctx: EngineContext, player: Player, transitMulti
   const tile = getTile(state, player.position);
 
   if (isOwnable(tile)) {
-    const { ownerId, mortgaged } = getProperty(state, tile.index);
+    const { ownerId } = getProperty(state, tile.index);
     if (ownerId === null) {
       state.turn.phase = { type: 'awaitingPurchase', tileIndex: tile.index };
       return;
     }
-    if (ownerId !== player.id && mortgaged) {
+    const noRent = noRentReason(state, tile.index);
+    if (ownerId === player.id) {
+      // Home. Nothing to pay.
+    } else if (noRent) {
       // Said out loud, because the owner would otherwise wonder where the rent went.
       const params = { player: player.name, tile: { tile: tile.index }, other: getPlayer(state, ownerId).name };
-      log(state, ctx, 'noRent', 'logNoRent', params, player.id, ownerId);
-    } else if (ownerId !== player.id) {
+      log(state, ctx, 'noRent', noRent, params, player.id, ownerId);
+    } else {
       const [a, b] = state.turn.lastRoll ?? [0, 0];
       const multiplier = tile.kind === 'transit' ? transitMultiplier : 1;
       charge(state, ctx, {

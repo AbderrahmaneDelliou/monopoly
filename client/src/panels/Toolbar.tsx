@@ -1,10 +1,12 @@
-import { EMOTES } from '@lanternport/shared';
-import { Eye, FileDown, Gauge, LogOut, Smile, Volume2, VolumeX } from 'lucide-react';
+import { EMOTES, type HouseRules } from '@lanternport/shared';
+import { Check, Eye, FileDown, Gauge, LogOut, Smile, Vibrate, Volume2, VolumeX } from 'lucide-react';
 import { useState } from 'react';
 import { leaveRoom, saveLog, sendEmote, toast } from '../lib/client.ts';
 import { soundStore, toggleMute } from '../lib/sound.ts';
 import { SPEED_NAME, nextSpeed, speedStore } from '../lib/speed.ts';
 import { useStore } from '../lib/store.ts';
+import { canVibrate, toggleVibration, turnAlertStore } from '../lib/turnAlert.ts';
+import { RulesButton } from './RulesModal.tsx';
 import { Button } from '../ui/Button.tsx';
 import { LanguagePicker } from '../ui/LanguagePicker.tsx';
 import { Modal } from '../ui/Modal.tsx';
@@ -13,10 +15,11 @@ import { EMOTE_CHAR } from '../ui/theme.ts';
 import { useT } from '../lib/language.ts';
 
 const ICON_BUTTON =
-  'grid h-10 w-8 cursor-pointer place-items-center rounded-lg text-mist transition hover:bg-white/10 hover:text-paper';
+  'grid h-10 w-7.5 cursor-pointer place-items-center rounded-lg text-mist transition hover:bg-white/10 hover:text-paper';
 
 interface Props {
   code: string;
+  rules: HouseRules;
   /** How many people watch without a seat. */
   watching: number;
   /** False for someone who only watches. */
@@ -24,17 +27,16 @@ interface Props {
   canLeaveFreely: boolean;
 }
 
-export function Toolbar({ code, watching, hasSeat, canLeaveFreely }: Props) {
+export function Toolbar({ code, rules, watching, hasSeat, canLeaveFreely }: Props) {
   const t = useT();
-  const muted = useStore(soundStore, (state) => state.muted);
   const speed = useStore(speedStore, (state) => state.speed);
   const speedLabel = t('speed', { speed: { key: SPEED_NAME[speed] } });
   const [confirming, setConfirming] = useState(false);
 
   return (
     <div className="flex flex-wrap items-center justify-between">
-      <p className="flex items-center gap-1.5 font-display text-lg font-bold">
-        <span className="tracking-widest text-lamp" aria-label={`${t('room')} ${code}`}>{code}</span>
+      <p className="flex items-center gap-1.5 font-display font-bold">
+        <span className="tracking-wider text-lamp" aria-label={`${t('room')} ${code}`}>{code}</span>
         {watching > 0 && (
           <span title={t('watchers', { count: watching })} className="flex items-center gap-1 text-sm text-mist tabular-nums">
             <Eye size={16} aria-label={t('watchers', { count: watching })} /> {watching}
@@ -53,9 +55,8 @@ export function Toolbar({ code, watching, hasSeat, canLeaveFreely }: Props) {
         >
           <Gauge size={20} />
         </button>
-        <button type="button" onClick={toggleMute} aria-pressed={muted} aria-label={t('mute')} title={t('mute')} className={ICON_BUTTON}>
-          {muted ? <VolumeX size={20} /> : <Volume2 size={20} />}
-        </button>
+        <AlertButton />
+        <RulesButton rules={rules} className={ICON_BUTTON} />
         <button type="button" onClick={saveLog} aria-label={t('saveLog')} title={t('saveLog')} className={ICON_BUTTON}>
           <FileDown size={20} />
         </button>
@@ -79,6 +80,45 @@ export function Toolbar({ code, watching, hasSeat, canLeaveFreely }: Props) {
         </Modal>
       )}
     </div>
+  );
+}
+
+/** One press mutes. On a phone that can vibrate it opens a small menu with both choices. */
+function AlertButton() {
+  const t = useT();
+  const muted = useStore(soundStore, (state) => state.muted);
+  const vibration = useStore(turnAlertStore, (state) => state.vibration);
+  const icon = muted ? canVibrate && vibration ? <Vibrate size={20} /> : <VolumeX size={20} /> : <Volume2 size={20} />;
+
+  if (!canVibrate) {
+    return (
+      <button type="button" onClick={toggleMute} aria-pressed={muted} aria-label={t('mute')} title={t('mute')} className={ICON_BUTTON}>
+        {icon}
+      </button>
+    );
+  }
+  const choices = [
+    { label: t('sound'), on: !muted, toggle: toggleMute },
+    { label: t('vibration'), on: vibration, toggle: toggleVibration },
+  ];
+  return (
+    <Popover label={t('alerts')} button={icon} buttonClassName={ICON_BUTTON} panelClassName="w-44">
+      {() =>
+        choices.map(({ label, on, toggle }) => (
+          <button
+            key={label}
+            type="button"
+            role="switch"
+            aria-checked={on}
+            onClick={toggle}
+            className="flex h-11 w-full cursor-pointer items-center justify-between rounded-lg px-3 text-start hover:bg-white/10"
+          >
+            {label}
+            {on && <Check size={18} aria-hidden className="text-lamp" />}
+          </button>
+        ))
+      }
+    </Popover>
   );
 }
 

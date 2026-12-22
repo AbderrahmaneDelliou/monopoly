@@ -1,8 +1,8 @@
 import {
-  HOTEL_LEVEL,
   boardOf,
   isOwnable,
   netWorth,
+  type EditionId,
   type OwnableTile,
   type Player,
   type PropertyState,
@@ -11,12 +11,13 @@ import {
 import { AnimatePresence, motion } from 'framer-motion';
 import { KeyRound, Lock, WifiOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Hotel, House } from '../art/Building.tsx';
+import { ChipLevel } from '../art/Level.tsx';
 import { tileColor } from '../board/tiles.ts';
 import { clientStore, kickPlayer } from '../lib/client.ts';
 import { spotlight, useSpotlit } from '../lib/spotlight.ts';
 import { useStore } from '../lib/store.ts';
 import { EMOTE_CHAR, PLAYER_HEX } from '../ui/theme.ts';
+import { StandingBadge } from '../ui/StandingBadge.tsx';
 import { TokenDisc } from '../ui/TokenDisc.tsx';
 import { useT } from '../lib/language.ts';
 
@@ -30,9 +31,12 @@ interface Props {
 
 /** With more players than this, rows get tighter so that everyone fits. */
 const ROOMY_LIMIT = 5;
+/** With more than this, the second line has room for lands only. */
+export const CROWDED_LIMIT = 7;
 
 export function PlayerList({ game, playerId, actingId, isHost, onOpenTile }: Props) {
   const compact = game.players.length > ROOMY_LIMIT;
+  const crowded = game.players.length > CROWDED_LIMIT;
   return (
     <ul className={compact ? 'space-y-1' : 'space-y-1.5'}>
       {game.players.map((player) => (
@@ -41,6 +45,7 @@ export function PlayerList({ game, playerId, actingId, isHost, onOpenTile }: Pro
           game={game}
           player={player}
           compact={compact}
+          crowded={crowded}
           isMe={player.id === playerId}
           isActing={player.id === actingId}
           canRemove={isHost && player.id !== playerId && !player.connected && !player.bankrupt}
@@ -55,21 +60,23 @@ interface RowProps {
   game: PublicGameState;
   player: Player;
   compact: boolean;
+  crowded: boolean;
   isMe: boolean;
   isActing: boolean;
   canRemove: boolean;
   onOpenTile: (index: number) => void;
 }
 
-function PlayerRow({ game, player, compact, isMe, isActing, canRemove, onOpenTile }: RowProps) {
+function PlayerRow({ game, player, compact, crowded, isMe, isActing, canRemove, onOpenTile }: RowProps) {
   const t = useT();
   const emote = useStore(clientStore, (state) => state.emotes.find((bubble) => bubble.playerId === player.id));
+  const worth = t('netWorth', { amount: { money: netWorth(game, player.id) } });
   const owned = boardOf(game).filter(isOwnable).filter((tile) => game.properties[tile.index]?.ownerId === player.id);
 
   const chips = owned.length > 0 && (
     <div className={`flex flex-wrap gap-1 ${compact ? '' : 'mt-2'}`}>
       {owned.map((tile) => (
-        <LandChip key={tile.index} tile={tile} property={game.properties[tile.index]!} compact={compact} onOpen={onOpenTile} />
+        <LandChip key={tile.index} edition={game.rules.edition} tile={tile} property={game.properties[tile.index]!} compact={compact} onOpen={onOpenTile} />
       ))}
     </div>
   );
@@ -77,18 +84,19 @@ function PlayerRow({ game, player, compact, isMe, isActing, canRemove, onOpenTil
   return (
     <li
       aria-current={isActing || undefined}
-      className={`relative rounded-xl border-s-6 px-3 transition-colors ${compact ? 'py-1' : 'py-2.5'} ${isActing ? 'ring-2 ring-lamp' : ''} ${player.bankrupt ? 'opacity-45' : ''}`}
+      className={`relative rounded-xl border-s-6 px-3 transition-colors ${crowded ? 'py-0.5' : compact ? 'py-1' : 'py-2.5'} ${isActing ? 'ring-2 ring-lamp' : ''} ${player.bankrupt ? 'opacity-45' : ''}`}
       style={{
         borderColor: PLAYER_HEX[player.color],
         backgroundColor: `color-mix(in srgb, ${PLAYER_HEX[player.color]} ${isActing ? 34 : 17}%, rgb(0 0 0 / 0.3))`,
       }}
     >
-      <div className="flex items-center gap-3" {...spotlight(...owned.map((tile) => tile.index))}>
-        <TokenDisc color={player.color} token={player.token} className={compact ? 'size-7' : 'size-9'} />
+      <div title={crowded ? worth : undefined} className="flex items-center gap-3" {...spotlight(...owned.map((tile) => tile.index))}>
+        <TokenDisc color={player.color} token={player.token} className={crowded ? 'size-6' : compact ? 'size-7' : 'size-9'} />
         <div className="min-w-0 flex-1 leading-tight">
           <p className="flex items-center gap-1.5 font-semibold">
             <span className="truncate">{player.name}</span>
             {isMe && <span className="font-normal text-mist">{t('you')}</span>}
+            <StandingBadge playerId={player.id} />
             {player.lockupTurns !== null && <Lock size={14} aria-label={t('waitLockup')} className="shrink-0 text-lamp" />}
             {player.releasePasses.length > 0 && (
               <KeyRound size={14} aria-label={t('hasReleasePass')} className="shrink-0 text-lamp" />
@@ -98,7 +106,7 @@ function PlayerRow({ game, player, compact, isMe, isActing, canRemove, onOpenTil
             )}
           </p>
           <div className="flex flex-wrap items-center gap-x-2 text-sm text-mist tabular-nums">
-            {player.bankrupt ? t('outOfGame') : t('netWorth', { amount: { money: netWorth(game, player.id) } })}
+            {player.bankrupt ? t('outOfGame') : !crowded && worth}
             {compact && chips}
           </div>
         </div>
@@ -132,6 +140,7 @@ function PlayerRow({ game, player, compact, isMe, isActing, canRemove, onOpenTil
 }
 
 interface ChipProps {
+  edition: EditionId;
   tile: OwnableTile;
   property: PropertyState;
   compact: boolean;
@@ -139,7 +148,7 @@ interface ChipProps {
 }
 
 /** One land somebody owns. It lights up together with its place on the board. */
-function LandChip({ tile, property: { mortgaged, buildings }, compact, onOpen }: ChipProps) {
+function LandChip({ edition, tile, property: { mortgaged, buildings }, compact, onOpen }: ChipProps) {
   const t = useT();
   const spotlit = useSpotlit(tile.index);
   return (
@@ -152,16 +161,7 @@ function LandChip({ tile, property: { mortgaged, buildings }, compact, onOpen }:
       className={`flex cursor-pointer items-center justify-center rounded text-[11px] font-bold text-ink transition-transform ${compact ? 'h-4 min-w-5' : 'h-6 min-w-8'} ${mortgaged ? 'opacity-35' : ''} ${spotlit ? 'scale-125 ring-2 ring-lamp' : ''}`}
       style={{ backgroundColor: tileColor(tile) }}
     >
-      {buildings === HOTEL_LEVEL ? (
-        <Hotel className="h-[85%]" />
-      ) : (
-        buildings > 0 && (
-          <>
-            {buildings}
-            <House className="h-[70%]" />
-          </>
-        )
-      )}
+      <ChipLevel edition={edition} buildings={buildings} />
     </button>
   );
 }

@@ -9,4 +9,5 @@ it('plays whole games with loose rules', () => expectSoundGames({
   turnTimerSeconds: 30,
   doubleRentOnFullSet: false,
   evenBuilding: false,
+  noRentInLockup: false,
 }), 60_000);

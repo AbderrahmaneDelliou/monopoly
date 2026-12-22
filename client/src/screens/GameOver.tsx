@@ -7,6 +7,7 @@ import { motion } from 'framer-motion';
 import { leaveRoom, rematch, saveLog } from '../lib/client.ts';
 import { Scene } from '../art/Scene.tsx';
 import { Button } from '../ui/Button.tsx';
+import { StandingBadge } from '../ui/StandingBadge.tsx';
 import { TokenDisc } from '../ui/TokenDisc.tsx';
 import { useT } from '../lib/language.ts';
 
@@ -63,7 +64,8 @@ export function GameOver({ game, playerId, isHost }: Props) {
             <li key={player.id} className="flex items-center gap-3 rounded-lg bg-black/25 px-3 py-2">
               <span className="w-5 font-display text-lg font-bold tabular-nums">{place + 1}</span>
               <TokenDisc color={player.color} token={player.token} className="size-8" />
-              <span className="truncate font-semibold">{player.name}</span>
+              <span className="min-w-0 flex-1 truncate font-semibold">{player.name}</span>
+              <StandingBadge playerId={player.id} />
             </li>
           ))}
         </ol>

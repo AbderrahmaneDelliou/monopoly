@@ -29,6 +29,8 @@ export const PLAYER_HEX: Record<PlayerColor, string> = {
   rose: '#ff5cb0',
   lime: '#a6e000',
   cyan: '#1fd3ee',
+  white: '#ffffff',
+  brown: '#b8733c',
 };
 
 export const TOKEN_ICON: Record<TokenId, LucideIcon> = {

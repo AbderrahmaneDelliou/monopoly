@@ -1,0 +1,2 @@
+# Windows needs the CRLF line endings in here, so keep them exactly as they are.
+*.cmd -text

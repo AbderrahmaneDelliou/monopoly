@@ -1,0 +1,262 @@
+/** Everything the interface can ask for, and the state it gets back. */
+import { PROTOCOL_VERSION } from '@lanternport/shared';
+import type {
+  Ack,
+  EmoteId,
+  GameAction,
+  HouseRules,
+  Message,
+  PlayerId,
+  PlayerProfile,
+  Result,
+  RoomState,
+  SeatGrant,
+  ShareInfo,
+} from '@lanternport/shared';
+import { enqueue, showNow } from './playback.ts';
+import {
+  forgetSeat,
+  releaseTabSeat,
+  saveSeat,
+  savedSeats,
+  tabSeat,
+  type SavedSeat,
+} from './session.ts';
+import { socket } from './socket.ts';
+import { createStore } from './store.ts';
+
+const REQUEST_TIMEOUT_MS = 8000;
+const TOAST_MS = 4500;
+const EMOTE_MS = 2600;
+const DELAY_CHECK_MS = 10_000;
+
+export type Connection = 'connecting' | 'online' | 'offline' | 'outdated';
+
+export interface Toast {
+  id: number;
+  message: Message | string;
+  tone: 'info' | 'error';
+}
+
+export interface EmoteBubble {
+  id: number;
+  playerId: PlayerId;
+  emote: EmoteId;
+}
+
+interface ClientState {
+  connection: Connection;
+  /** True until we know whether this tab already has a seat. */
+  restoring: boolean;
+  room: RoomState | null;
+  playerId: PlayerId | null;
+  toasts: Toast[];
+  emotes: EmoteBubble[];
+  /** Set when a player's own computer is the server. */
+  share: ShareInfo | null;
+  /** Round trip to the server in milliseconds. */
+  delay: number | null;
+}
+
+export const clientStore = createStore<ClientState>({
+  connection: 'connecting',
+  restoring: true,
+  room: null,
+  playerId: null,
+  toasts: [],
+  emotes: [],
+  share: null,
+  delay: null,
+});
+
+let nextId = 1;
+let clockOffset = 0;
+
+/** The server's idea of the time, so countdowns are right even if this computer's clock is not. */
+export const serverNow = () => Date.now() + clockOffset;
+
+export function toast(message: Message | string, tone: Toast['tone'] = 'info'): void {
+  const item = { id: nextId++, message, tone };
+  clientStore.set({ toasts: [...clientStore.get().toasts.slice(-2), item] });
+  setTimeout(() => {
+    clientStore.set({ toasts: clientStore.get().toasts.filter(({ id }) => id !== item.id) });
+  }, TOAST_MS);
+}
+
+/** Wraps an acknowledged event in a promise that always settles. */
+function request<T>(send: (ack: Ack<T>) => void): Promise<Result<T>> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(
+      () => resolve({ ok: false, error: { key: 'noAnswer' } }),
+      REQUEST_TIMEOUT_MS,
+    );
+    send((result) => {
+      clearTimeout(timer);
+      resolve(result);
+    });
+  });
+}
+
+async function run(send: (ack: Ack) => void): Promise<boolean> {
+  const result = await request(send);
+  if (!result.ok) toast(result.error, 'error');
+  return result.ok;
+}
+
+// --- Seats ---------------------------------------------------------------
+
+/** The invite code in the address bar, if there is one. */
+export function invitedCode(): string {
+  return new URLSearchParams(location.search).get('room')?.toUpperCase().slice(0, 4) ?? '';
+}
+
+const onThisComputer = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+
+export interface Invite {
+  link: string;
+  /**
+   * Who the link works for. `pending`: an internet link is on its way. `unconfirmed`: there is one,
+   * but the host's computer could not open it. `local`: started without hosting, so only this computer.
+   */
+  reach: 'anyone' | 'unconfirmed' | 'wifi' | 'nobody' | 'pending' | 'local' | 'site';
+}
+
+/** The link to send to friends. The host's own page is on localhost, which nobody else can open. */
+export function invite(code: string, share: ShareInfo | null): Invite {
+  const own = `${location.origin}${location.pathname}`;
+  const to = (base: string) => `${base}?room=${code}`;
+  if (!share) return { link: to(own), reach: onThisComputer ? 'local' : 'site' };
+  if (share.online) {
+    return { link: to(`${share.online}/`), reach: share.confirmed ? 'anyone' : 'unconfirmed' };
+  }
+  const link = to(onThisComputer && share.wifi ? `${share.wifi}/` : own);
+  if (share.opening) return { link, reach: 'pending' };
+  return { link, reach: onThisComputer && !share.wifi ? 'nobody' : 'wifi' };
+}
+
+function setAddress(code: string | null): void {
+  history.replaceState(null, '', code ? `?room=${code}` : location.pathname);
+}
+
+function enterRoom({ playerId, sessionToken, room, game }: SeatGrant): void {
+  const name = room.players.find((player) => player.id === playerId)?.name ?? '';
+  saveSeat({ code: room.code, sessionToken, name });
+  setAddress(room.code);
+  showNow(game, playerId);
+  clientStore.set({ room, playerId, restoring: false });
+}
+
+function exitRoom(): void {
+  setAddress(null);
+  showNow(null, null);
+  clientStore.set({ room: null, playerId: null, restoring: false });
+}
+
+export async function createRoom(profile: PlayerProfile): Promise<void> {
+  const result = await request<SeatGrant>((ack) => socket.emit('room:create', profile, ack));
+  if (result.ok) enterRoom(result.data);
+  else toast(result.error, 'error');
+}
+
+export async function joinRoom(code: string, profile: PlayerProfile): Promise<void> {
+  const result = await request<SeatGrant>((ack) => socket.emit('room:join', { code, profile }, ack));
+  if (result.ok) enterRoom(result.data);
+  else toast(result.error, 'error');
+}
+
+export async function resumeSeat(seat: SavedSeat, takeover: boolean): Promise<Result<SeatGrant>> {
+  const { code, sessionToken } = seat;
+  const result = await request<SeatGrant>((ack) =>
+    socket.emit('room:resume', { code, sessionToken, takeover }, ack),
+  );
+  if (result.ok) enterRoom(result.data);
+  return result;
+}
+
+export async function leaveRoom(): Promise<void> {
+  const seat = tabSeat();
+  if (!(await run((ack) => socket.emit('room:leave', ack)))) return;
+  if (seat) forgetSeat(seat.sessionToken);
+  exitRoom();
+}
+
+async function restoreSeat(): Promise<void> {
+  const own = tabSeat();
+  if (own) {
+    const result = await resumeSeat(own, true);
+    if (result.ok) return;
+    if (!socket.connected) return; // Dropped again. The next hello retries.
+    forgetSeat(own.sessionToken);
+    if (clientStore.get().room) toast(result.error, 'error');
+  } else {
+    // Opened the invite link again in a new tab: take back a seat that nobody is using.
+    const invited = invitedCode();
+    for (const seat of savedSeats().filter(({ code }) => code === invited)) {
+      if ((await resumeSeat(seat, false)).ok) return;
+    }
+  }
+  if (clientStore.get().room) exitRoom();
+  else clientStore.set({ restoring: false });
+}
+
+// --- Lobby and game ------------------------------------------------------
+
+export const setProfile = (profile: PlayerProfile) =>
+  run((ack) => socket.emit('room:profile', profile, ack));
+export const setReady = (ready: boolean) => run((ack) => socket.emit('room:ready', ready, ack));
+export const setRules = (rules: Partial<HouseRules>) =>
+  run((ack) => socket.emit('room:rules', rules, ack));
+export const kickPlayer = (id: PlayerId) => run((ack) => socket.emit('room:kick', id, ack));
+export const startGame = () => run((ack) => socket.emit('room:start', ack));
+export const rematch = () => run((ack) => socket.emit('room:rematch', ack));
+export const act = (action: GameAction) => run((ack) => socket.emit('game:action', action, ack));
+export const sendEmote = (emote: EmoteId) => void socket.emit('game:emote', emote);
+
+// --- Server events -------------------------------------------------------
+
+function syncClock(): void {
+  const sentAt = Date.now();
+  socket.emit('client:ping', ({ serverTime }) => {
+    clockOffset = serverTime - (sentAt + Date.now()) / 2;
+    clientStore.set({ delay: Date.now() - sentAt });
+  });
+}
+setInterval(() => socket.connected && !document.hidden && syncClock(), DELAY_CHECK_MS);
+
+socket.on('server:hello', ({ protocol }) => {
+  if (protocol !== PROTOCOL_VERSION) {
+    clientStore.set({ connection: 'outdated', restoring: false });
+    return;
+  }
+  clientStore.set({ connection: 'online' });
+  syncClock();
+  void restoreSeat();
+});
+
+socket.on('server:share', (share) => clientStore.set({ share }));
+
+const onLost = () => clientStore.set({ connection: 'offline' });
+socket.on('disconnect', onLost);
+socket.on('connect_error', onLost);
+
+socket.on('room:state', (room) => {
+  if (room.code !== clientStore.get().room?.code) return;
+  if (room.status === 'lobby') showNow(null, clientStore.get().playerId);
+  clientStore.set({ room });
+});
+socket.on('game:state', (game) => {
+  if (clientStore.get().room) enqueue(game);
+});
+socket.on('room:closed', (reason) => {
+  releaseTabSeat();
+  exitRoom();
+  toast(reason);
+});
+socket.on('game:emote', ({ playerId, emote }) => {
+  const bubble = { id: nextId++, playerId, emote };
+  const others = clientStore.get().emotes.filter((other) => other.playerId !== playerId);
+  clientStore.set({ emotes: [...others, bubble] });
+  setTimeout(() => {
+    clientStore.set({ emotes: clientStore.get().emotes.filter(({ id }) => id !== bubble.id) });
+  }, EMOTE_MS);
+});

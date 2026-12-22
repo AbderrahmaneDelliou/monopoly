@@ -1,0 +1,93 @@
+import type { Message } from './i18n/types.ts';
+import type {
+  EmoteId,
+  GameAction,
+  HouseRules,
+  PlayerColor,
+  PlayerId,
+  PublicGameState,
+  TokenId,
+} from './types.ts';
+
+export interface PlayerProfile {
+  name: string;
+  color: PlayerColor;
+  token: TokenId;
+}
+
+export interface LobbyPlayer extends PlayerProfile {
+  id: PlayerId;
+  ready: boolean;
+  connected: boolean;
+}
+
+export interface RoomState {
+  code: string;
+  hostId: PlayerId;
+  status: 'lobby' | 'playing' | 'finished';
+  players: LobbyPlayer[];
+  rules: HouseRules;
+}
+
+/** Private to one player. The client keeps `sessionToken` in localStorage to reclaim its seat. */
+export interface SeatGrant {
+  playerId: PlayerId;
+  sessionToken: string;
+  room: RoomState;
+  game: PublicGameState | null;
+}
+
+export type Result<T = undefined> = { ok: true; data: T } | { ok: false; error: Message };
+export type Ack<T = undefined> = (result: Result<T>) => void;
+
+export interface ClientToServerEvents {
+  'client:ping': (ack: (reply: { serverTime: number }) => void) => void;
+
+  'room:create': (profile: PlayerProfile, ack: Ack<SeatGrant>) => void;
+  'room:join': (input: { code: string; profile: PlayerProfile }, ack: Ack<SeatGrant>) => void;
+  /** `takeover` replaces a live connection to the seat, as when a tab is refreshed. */
+  'room:resume': (
+    input: { code: string; sessionToken: string; takeover: boolean },
+    ack: Ack<SeatGrant>,
+  ) => void;
+  'room:profile': (profile: PlayerProfile, ack: Ack) => void;
+  'room:leave': (ack: Ack) => void;
+  'room:ready': (ready: boolean, ack: Ack) => void;
+  'room:rules': (rules: Partial<HouseRules>, ack: Ack) => void;
+  'room:kick': (playerId: PlayerId, ack: Ack) => void;
+  'room:start': (ack: Ack) => void;
+  /** Takes a finished game back to the lobby. */
+  'room:rematch': (ack: Ack) => void;
+
+  'game:action': (action: GameAction, ack: Ack) => void;
+  'game:emote': (emote: EmoteId) => void;
+}
+
+/** Where friends can open the game when a player's own computer is the server. */
+export interface ShareInfo {
+  /** True while the internet link is still being made. */
+  opening: boolean;
+  /** Works from anywhere. */
+  online: string | null;
+  /** True once the host's computer has opened the game through `online`. */
+  confirmed: boolean;
+  /** Works on the host's home network. */
+  wifi: string | null;
+}
+
+export interface ServerToClientEvents {
+  'server:hello': (info: { protocol: number; serverTime: number }) => void;
+  /** Only sent by a server started with `npm run host`. */
+  'server:share': (share: ShareInfo) => void;
+  'room:state': (room: RoomState) => void;
+  'room:closed': (reason: Message) => void;
+  /** `log` holds only the lines added since the last update. A `SeatGrant` has all of them. */
+  'game:state': (game: PublicGameState) => void;
+  'game:emote': (event: { playerId: PlayerId; emote: EmoteId }) => void;
+}
+
+/** Attached to each socket by the server once it holds a seat. */
+export interface SocketData {
+  roomCode?: string;
+  playerId?: PlayerId;
+}

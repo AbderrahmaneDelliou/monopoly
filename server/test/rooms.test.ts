@@ -1,0 +1,242 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import type {
+  ClientToServerEvents,
+  Message,
+  PlayerProfile,
+  PublicGameState,
+  Result,
+  RoomState,
+  SeatGrant,
+  ServerToClientEvents,
+} from '@lanternport/shared';
+import { Server } from 'socket.io';
+import { io as connect, type Socket } from 'socket.io-client';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Room } from '../src/rooms/room.ts';
+import { startGateway, type GameServer } from '../src/rooms/gateway.ts';
+import { seeded } from './helpers.ts';
+
+type Client = Socket<ServerToClientEvents, ClientToServerEvents>;
+
+const profile = (name: string): PlayerProfile => ({ name, color: 'sky', token: 'gull' });
+
+describe('rooms over the network', () => {
+  let io: GameServer;
+  let stop: () => void;
+  let url: string;
+  let clients: Client[];
+
+  beforeEach(async () => {
+    const http = createServer();
+    io = new Server(http);
+    stop = startGateway(io);
+    await new Promise<void>((resolve) => http.listen(0, resolve));
+    url = `http://localhost:${(http.address() as AddressInfo).port}`;
+    clients = [];
+  });
+  afterEach(async () => {
+    for (const client of clients) client.disconnect();
+    stop();
+    await io.close();
+  });
+
+  const open = () => {
+    const client: Client = connect(url, { forceNew: true, transports: ['websocket'] });
+    clients.push(client);
+    return client;
+  };
+  // Loose on purpose: some tests send things a real client never would.
+  const send = async <T = unknown>(client: Client, event: string, ...args: unknown[]) =>
+    (await (client as Socket).timeout(2000).emitWithAck(event, ...args)) as Result<T>;
+  const must = async <T = unknown>(client: Client, event: string, ...args: unknown[]) => {
+    const result = await send<T>(client, event, ...args);
+    if (!result.ok) throw new Error(result.error.key);
+    return result.data;
+  };
+
+  async function twoPlayers() {
+    const [host, guest] = [open(), open()];
+    const hostSeat = await must<SeatGrant>(host, 'room:create', profile('Ada'));
+    const { code } = hostSeat.room;
+    const guestSeat = await must<SeatGrant>(guest, 'room:join', { code, profile: profile('Bo') });
+    return { host, guest, hostSeat, guestSeat, code };
+  }
+
+  async function startedGame() {
+    const table = await twoPlayers();
+    const started = new Promise<PublicGameState>((resolve) =>
+      table.guest.once('game:state', resolve),
+    );
+    await must(table.guest, 'room:ready', true);
+    await must(table.host, 'room:start');
+    return { ...table, game: await started };
+  }
+
+  it('sends each log line once, and all of them to someone who comes back', async () => {
+    const { host, guest, hostSeat, guestSeat, code, game } = await startedGame();
+    const updates: PublicGameState[] = [game];
+    guest.on('game:state', (update) => updates.push(update));
+    const acting = game.turn.playerId === hostSeat.playerId ? host : guest;
+    await must(acting, 'game:action', { type: 'roll' });
+    await must(guest, 'room:profile', profile('Bo')).catch(() => {}); // Later than the update.
+
+    const received = updates.flatMap(({ log }) => log.map(({ id }) => id));
+    expect(new Set(received).size).toBe(received.length);
+    const again = await must<SeatGrant>(open(), 'room:resume', {
+      code,
+      sessionToken: guestSeat.sessionToken,
+      takeover: true,
+    });
+    expect(again.game!.log.map(({ id }) => id)).toEqual(received);
+  });
+
+  it('creates a room with a 4-letter code and lets a friend join in lower case', async () => {
+    const host = open();
+    const { room } = await must<SeatGrant>(host, 'room:create', profile('Ada'));
+    expect(room.code).toMatch(/^[A-Z]{4}$/);
+    const seat = await must<SeatGrant>(open(), 'room:join', {
+      code: room.code.toLowerCase(),
+      profile: profile('Bo'),
+    });
+    expect(seat.room.players).toHaveLength(2);
+    expect(new Set(seat.room.players.map((player) => player.color)).size).toBe(2);
+  });
+
+  it('seats eight players with their own colours and tokens, and refuses a ninth', async () => {
+    const { host, guest, code } = await twoPlayers();
+    const rest = await Promise.all(
+      ['Cy', 'Di', 'Ed', 'Flo', 'Gus', 'Hana'].map(async (name) => {
+        const client = open();
+        await must<SeatGrant>(client, 'room:join', { code, profile: profile(name) });
+        return client;
+      }),
+    );
+    expect(await send(open(), 'room:join', { code, profile: profile('Ivo') })).toEqual({
+      ok: false,
+      error: { key: 'roomFull' },
+    });
+    const started = new Promise<PublicGameState>((resolve) => guest.once('game:state', resolve));
+    for (const client of [guest, ...rest]) await must(client, 'room:ready', true);
+    await must(host, 'room:start');
+    const { players } = await started;
+    expect(players).toHaveLength(8);
+    expect(new Set(players.map((player) => player.color)).size).toBe(8);
+    expect(new Set(players.map((player) => player.token)).size).toBe(8);
+  });
+
+  it('never puts a session token in what other players receive', async () => {
+    const { host, guest, hostSeat } = await twoPlayers();
+    const state = new Promise<RoomState>((resolve) => guest.once('room:state', resolve));
+    await must(host, 'room:rules', { jackpot: true });
+    expect(JSON.stringify(await state)).not.toContain(hostSeat.sessionToken);
+  });
+
+  it('lets only the host change rules, and only to allowed values', async () => {
+    const { host, guest } = await twoPlayers();
+    expect(await send(guest, 'room:rules', { jackpot: true })).toMatchObject({ ok: false });
+    expect(await send(host, 'room:rules', { startingCash: 999_999 })).toMatchObject({ ok: false });
+    expect(await send(host, 'room:rules', { startingCash: 2500 })).toMatchObject({ ok: true });
+  });
+
+  it('starts only when everyone is ready, and hides the decks', async () => {
+    const { host } = await twoPlayers();
+    expect(await send(host, 'room:start')).toEqual({ ok: false, error: { key: 'playerNotReady', params: { player: 'Bo' } } });
+    const { game } = await startedGame();
+    expect(game.players).toHaveLength(2);
+    expect(game).not.toHaveProperty('decks');
+  });
+
+  it('refuses actions out of turn and survives nonsense', async () => {
+    const { host, guest, hostSeat, game } = await startedGame();
+    const waiting = game.turn.playerId === hostSeat.playerId ? guest : host;
+    expect(await send(waiting, 'game:action', { type: 'roll' })).toEqual({
+      ok: false,
+      error: { key: 'notYourTurn' },
+    });
+    for (const junk of [null, 7, 'roll', {}, { type: 'bid', amount: -5 }, { type: 'bid', amount: 1.5 }]) {
+      expect(await send(host, 'game:action', junk)).toMatchObject({ ok: false });
+    }
+    (host as Socket).emit('game:action');
+    (host as Socket).emit('room:create', null);
+    expect(await send(waiting === host ? guest : host, 'game:action', { type: 'roll' })).toMatchObject({ ok: true });
+  });
+
+  it('gives a seat back after a disconnect', async () => {
+    const { guest, guestSeat, code } = await startedGame();
+    guest.disconnect();
+    const again = await must<SeatGrant>(open(), 'room:resume', {
+      code,
+      sessionToken: guestSeat.sessionToken,
+      takeover: false,
+    });
+    expect(again.playerId).toBe(guestSeat.playerId);
+    expect(again.game?.players).toHaveLength(2);
+  });
+
+  it('only replaces a live tab when asked to, and tells the old one', async () => {
+    const { guest, guestSeat, code } = await startedGame();
+    const input = { code, sessionToken: guestSeat.sessionToken };
+    expect(await send(open(), 'room:resume', { ...input, takeover: false })).toMatchObject({ ok: false });
+    const closed = new Promise<Message>((resolve) => guest.once('room:closed', resolve));
+    await must(open(), 'room:resume', { ...input, takeover: true });
+    expect(await closed).toEqual({ key: 'closedOtherTab' });
+  });
+
+  it('refuses a made-up session token', async () => {
+    const { code } = await startedGame();
+    const input = { code, sessionToken: 'guess', takeover: true };
+    expect(await send(open(), 'room:resume', input)).toMatchObject({ ok: false });
+  });
+
+  it('ends the game when the only opponent leaves', async () => {
+    const { host, guest, hostSeat } = await startedGame();
+    const ended = new Promise<PublicGameState>((resolve) =>
+      host.on('game:state', (game) => game.status === 'finished' && resolve(game)),
+    );
+    await must(guest, 'room:leave');
+    expect((await ended).winnerId).toBe(hostSeat.playerId);
+    await must(host, 'room:rematch');
+  });
+});
+
+describe('absent players', () => {
+  const quiet = { roomChanged: () => {}, gameChanged: () => {} };
+
+  function playingRoom() {
+    const room = new Room('TEST', 0, quiet, seeded(1));
+    const host = room.join(profile('Ada'), 's1', 0);
+    const guest = room.join(profile('Bo'), 's2', 0);
+    room.setReady(guest.playerId, true);
+    return { room, host, guest };
+  }
+
+  it('frees a lobby seat after a minute and passes on the host role', () => {
+    const { room, host, guest } = playingRoom();
+    room.disconnect(host.playerId, 's1', 0);
+    room.tick(30_000);
+    expect(room.toState().players).toHaveLength(2);
+    room.tick(61_000);
+    expect(room.toState()).toMatchObject({ hostId: guest.playerId, players: [{ name: 'Bo' }] });
+  });
+
+  it('plays for someone who is away, and pauses when everyone is', () => {
+    const { room, host, guest } = playingRoom();
+    room.start(host.playerId, 0);
+    const actingId = room.publicGame()!.turn.playerId;
+    const [away, awaySocket, here, hereSocket] =
+      actingId === host.playerId
+        ? [host, 's1', guest, 's2']
+        : [guest, 's2', host, 's1'];
+    room.disconnect(away.playerId, awaySocket, 0);
+    room.tick(40_000);
+    expect(room.publicGame()!.rollCount).toBe(0);
+    room.tick(46_000);
+    expect(room.publicGame()!.rollCount).toBe(1);
+
+    room.disconnect(here.playerId, hereSocket, 46_000);
+    const { version } = room.publicGame()!;
+    room.tick(500_000);
+    expect(room.publicGame()!.version).toBe(version);
+  });
+});

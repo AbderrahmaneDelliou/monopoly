@@ -1,0 +1,345 @@
+import { randomUUID } from 'node:crypto';
+import {
+  AUCTION_SECONDS,
+  DEFAULT_HOUSE_RULES,
+  MAX_PLAYERS,
+  MIN_PLAYERS,
+  PLAYER_COLORS,
+  TOKENS,
+  actingPlayerId,
+} from '@lanternport/shared';
+import type {
+  GameAction,
+  GameState,
+  HouseRules,
+  Message,
+  MessageParams,
+  PlayerId,
+  PlayerProfile,
+  RoomState,
+  SeatGrant,
+  TextKey,
+} from '@lanternport/shared';
+import {
+  advanceClock,
+  applyAction,
+  autoPlay,
+  createGame,
+  removePlayer,
+  restartTurnTimer,
+  toPublic,
+  type EngineContext,
+} from '../engine/index.ts';
+
+/** A request the room refuses. The reason is shown to the player, in their language. */
+export class RoomError extends Error {
+  readonly reason: Message;
+
+  constructor(key: TextKey, params?: MessageParams) {
+    super(key);
+    this.reason = { key, params };
+  }
+}
+
+/** Someone who drops out of the lobby keeps their seat this long. */
+const LOBBY_GRACE_MS = 60_000;
+/** Someone who drops out of a game is played for after this long, so friends are not stuck. */
+const AWAY_GRACE_MS = 45_000;
+/** Pause between steps taken for an absent player, so others can follow along. */
+const AUTOPLAY_STEP_MS = 3_000;
+
+interface Seat extends PlayerProfile {
+  id: PlayerId;
+  sessionToken: string;
+  ready: boolean;
+  /** `null` while disconnected. */
+  socketId: string | null;
+  disconnectedAt: number;
+}
+
+export interface RoomListener {
+  roomChanged(room: Room): void;
+  gameChanged(room: Room): void;
+}
+
+/** One private room: its seats, its house rules, and the game being played in it. */
+export class Room {
+  readonly code: string;
+  /** When the room last had someone connected. */
+  lastActiveAt: number;
+
+  private seats: Seat[] = [];
+  private hostId: PlayerId = '';
+  private rules: HouseRules = { ...DEFAULT_HOUSE_RULES };
+  private game: GameState | null = null;
+  /** The newest log line that players have been sent. */
+  private sentLogId = 0;
+  private gameChangedAt = 0;
+  private wasEmpty = false;
+  private readonly listener: RoomListener;
+  private readonly random: () => number;
+
+  constructor(code: string, now: number, listener: RoomListener, random: () => number) {
+    this.code = code;
+    this.lastActiveAt = now;
+    this.listener = listener;
+    this.random = random;
+  }
+
+  // --- Seats -------------------------------------------------------------
+
+  join(profile: PlayerProfile, socketId: string, now: number): SeatGrant {
+    if (this.game) throw new RoomError('joinTooLate');
+    if (this.seats.length >= MAX_PLAYERS) throw new RoomError('roomFull');
+    this.assertNameFree(profile.name);
+
+    const isTaken = (key: 'color' | 'token', value: string) =>
+      this.seats.some((seat) => seat[key] === value);
+    const seat: Seat = {
+      id: randomUUID(),
+      sessionToken: randomUUID(),
+      name: profile.name,
+      // Colours and tokens are unique, so fall back to a free one instead of refusing the player.
+      color: isTaken('color', profile.color)
+        ? PLAYER_COLORS.find((color) => !isTaken('color', color))!
+        : profile.color,
+      token: isTaken('token', profile.token)
+        ? TOKENS.find((token) => !isTaken('token', token))!
+        : profile.token,
+      ready: false,
+      socketId,
+      disconnectedAt: 0,
+    };
+    this.seats.push(seat);
+    if (this.seats.length === 1) this.hostId = seat.id;
+    this.lastActiveAt = now;
+    this.listener.roomChanged(this);
+    return this.grant(seat);
+  }
+
+  /** Returns the seat and the socket it replaces, if one was still connected. */
+  resume(sessionToken: string, takeover: boolean, socketId: string, now: number) {
+    const seat = this.seats.find((candidate) => candidate.sessionToken === sessionToken);
+    if (!seat) throw new RoomError('seatGone');
+    if (seat.socketId && !takeover) throw new RoomError('seatInUse');
+    const replacedSocketId = seat.socketId;
+    seat.socketId = socketId;
+    this.lastActiveAt = now;
+    if (this.wasEmpty && this.game) {
+      // Nobody was here to use the time, so nobody should lose their turn over it.
+      const ctx = this.context(now);
+      this.game = structuredClone(this.game);
+      restartTurnTimer(this.game, ctx);
+      const { auction } = this.game;
+      if (auction) auction.endsAt = Math.max(auction.endsAt, now + AUCTION_SECONDS * 1000);
+      this.game.version += 1;
+    }
+    this.wasEmpty = false;
+    this.gameChangedAt = now;
+    this.syncConnections();
+    this.listener.roomChanged(this);
+    return { grant: this.grant(seat), replacedSocketId };
+  }
+
+  disconnect(playerId: PlayerId, socketId: string, now: number): void {
+    const seat = this.seats.find((candidate) => candidate.id === playerId);
+    if (!seat || seat.socketId !== socketId) return;
+    seat.socketId = null;
+    seat.disconnectedAt = now;
+    this.lastActiveAt = now;
+    this.wasEmpty = this.seats.every((other) => other.socketId === null);
+    this.syncConnections();
+    this.listener.roomChanged(this);
+  }
+
+  /** Leaves for good. During a game the player's property goes back to the bank. */
+  leave(playerId: PlayerId, now: number): void {
+    if (this.game) this.setGame(removePlayer(this.game, playerId, this.context(now)), now);
+    this.seats = this.seats.filter((seat) => seat.id !== playerId);
+    this.passOnHost();
+    this.listener.roomChanged(this);
+  }
+
+  /** Returns the kicked player's socket. */
+  kick(hostId: PlayerId, playerId: PlayerId, now: number): string | null {
+    this.assertHost(hostId);
+    if (hostId === playerId) throw new RoomError('cannotRemoveSelf');
+    const socketId = this.seat(playerId).socketId;
+    this.leave(playerId, now);
+    return socketId;
+  }
+
+  // --- Lobby -------------------------------------------------------------
+
+  setProfile(playerId: PlayerId, profile: PlayerProfile): void {
+    this.assertInLobby();
+    const seat = this.seat(playerId);
+    this.assertNameFree(profile.name, playerId);
+    const others = this.seats.filter((other) => other.id !== playerId);
+    if (others.some((other) => other.color === profile.color)) {
+      throw new RoomError('colorTaken');
+    }
+    if (others.some((other) => other.token === profile.token)) {
+      throw new RoomError('tokenTaken');
+    }
+    Object.assign(seat, profile);
+    this.listener.roomChanged(this);
+  }
+
+  setReady(playerId: PlayerId, ready: boolean): void {
+    this.assertInLobby();
+    this.seat(playerId).ready = ready;
+    this.listener.roomChanged(this);
+  }
+
+  setRules(hostId: PlayerId, rules: Partial<HouseRules>): void {
+    this.assertHost(hostId);
+    this.assertInLobby();
+    this.rules = { ...this.rules, ...rules };
+    this.listener.roomChanged(this);
+  }
+
+  start(hostId: PlayerId, now: number): void {
+    this.assertHost(hostId);
+    this.assertInLobby();
+    if (this.seats.length < MIN_PLAYERS) throw new RoomError('needFriend');
+    const waiting = this.seats.find((seat) => seat.id !== hostId && !(seat.ready && seat.socketId));
+    if (waiting) throw new RoomError('playerNotReady', { player: waiting.name });
+    const seats = this.seats.map(({ id, name, color, token }) => ({ id, name, color, token }));
+    this.sentLogId = 0;
+    this.setGame(createGame(seats, this.rules, this.context(now)), now);
+    this.listener.roomChanged(this);
+  }
+
+  rematch(hostId: PlayerId): void {
+    this.assertHost(hostId);
+    if (this.game?.status !== 'finished') throw new RoomError('stillPlaying');
+    this.game = null;
+    for (const seat of this.seats) seat.ready = false;
+    this.listener.roomChanged(this);
+  }
+
+  // --- Game --------------------------------------------------------------
+
+  act(playerId: PlayerId, action: GameAction, now: number): void {
+    if (!this.game) throw new RoomError('notStarted');
+    this.setGame(applyAction(this.game, playerId, action, this.context(now)), now);
+  }
+
+  /** Called several times a second: auctions, turn timers, absent players. */
+  tick(now: number): void {
+    if (this.seats.every((seat) => seat.socketId === null)) return;
+    this.lastActiveAt = now;
+
+    if (!this.game) {
+      const gone = this.seats.filter(
+        (seat) => seat.socketId === null && now - seat.disconnectedAt > LOBBY_GRACE_MS,
+      );
+      for (const seat of gone) this.leave(seat.id, now);
+      return;
+    }
+    const ctx = this.context(now);
+    const next = advanceClock(this.game, ctx) ?? (this.isWaitingForAbsentee(now) && autoPlay(this.game, ctx));
+    if (next) this.setGame(next, now);
+  }
+
+  get isEmpty(): boolean {
+    return this.seats.length === 0;
+  }
+
+  toState(): RoomState {
+    return {
+      code: this.code,
+      hostId: this.hostId,
+      status: !this.game ? 'lobby' : this.game.status === 'finished' ? 'finished' : 'playing',
+      players: this.seats.map(({ id, name, color, token, ready, socketId }) => ({
+        id,
+        name,
+        color,
+        token,
+        ready,
+        connected: socketId !== null,
+      })),
+      rules: this.rules,
+    };
+  }
+
+  publicGame() {
+    return this.game && toPublic(this.game);
+  }
+
+  /** The game for everyone who has followed it so far: the log, by far the biggest part, only grows. */
+  gameUpdate() {
+    if (!this.game) return null;
+    const log = this.game.log.filter(({ id }) => id > this.sentLogId);
+    this.sentLogId = this.game.log.at(-1)?.id ?? this.sentLogId;
+    return { ...toPublic(this.game), log };
+  }
+
+  // --- Internals ---------------------------------------------------------
+
+  private isWaitingForAbsentee(now: number): boolean {
+    const actingId = this.game && actingPlayerId(this.game);
+    const seat = this.seats.find((candidate) => candidate.id === actingId);
+    return (
+      seat?.socketId === null &&
+      now - seat.disconnectedAt > AWAY_GRACE_MS &&
+      now - this.gameChangedAt > AUTOPLAY_STEP_MS
+    );
+  }
+
+  private setGame(game: GameState, now: number): void {
+    this.game = game;
+    this.gameChangedAt = now;
+    this.syncConnections();
+    this.listener.gameChanged(this);
+    if (game.status === 'finished') this.listener.roomChanged(this);
+  }
+
+  private syncConnections(): void {
+    for (const player of this.game?.players ?? []) {
+      const seat = this.seats.find((candidate) => candidate.id === player.id);
+      player.connected = seat !== undefined && seat.socketId !== null;
+    }
+  }
+
+  private passOnHost(): void {
+    if (this.seats.some((seat) => seat.id === this.hostId)) return;
+    const next = this.seats.find((seat) => seat.socketId !== null) ?? this.seats[0];
+    this.hostId = next?.id ?? '';
+  }
+
+  private grant(seat: Seat): SeatGrant {
+    return {
+      playerId: seat.id,
+      sessionToken: seat.sessionToken,
+      room: this.toState(),
+      game: this.publicGame(),
+    };
+  }
+
+  private seat(playerId: PlayerId): Seat {
+    const seat = this.seats.find((candidate) => candidate.id === playerId);
+    if (!seat) throw new RoomError('playerNotInRoom');
+    return seat;
+  }
+
+  private assertHost(playerId: PlayerId): void {
+    if (playerId !== this.hostId) throw new RoomError('hostOnly');
+  }
+
+  private assertInLobby(): void {
+    if (this.game) throw new RoomError('alreadyStarted');
+  }
+
+  private assertNameFree(name: string, exceptId?: PlayerId): void {
+    const clash = this.seats.some(
+      (seat) => seat.id !== exceptId && seat.name.toLowerCase() === name.toLowerCase(),
+    );
+    if (clash) throw new RoomError('nameTaken');
+  }
+
+  private context(now: number): EngineContext {
+    return { now, random: this.random };
+  }
+}

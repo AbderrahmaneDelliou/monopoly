@@ -1,0 +1,59 @@
+# Progress
+
+**All six phases are complete, plus translations, a second edition and self-hosting.** Next: review each part and improve it.
+
+## Phase 1: Project setup and architecture
+
+- [x] npm workspaces monorepo, strict TypeScript, Vite, Tailwind CSS, typed Socket.io events
+- [x] Shared types and an original 40-tile board
+
+## Phase 2: Game engine, unit tested
+
+- [x] Dice, movement, rent, buying, doubles, lockup
+- [x] Houses and hotels with bank limits, even building, mortgages
+- [x] Two original decks of 16 cards
+- [x] Debts, bankruptcy to a player or the bank, winning
+- [x] Rule tests, plus simulated whole games checked after every step
+
+## Phase 3: Multiplayer server and private lobby
+
+- [x] Rooms with 4-letter codes, invite links, host controls, house rules, ready-up
+- [x] Reconnecting after a refresh or a dropped connection, one seat per tab
+- [x] Absent players are played for, and an empty room pauses
+- [x] Home and waiting room screens
+
+## Phase 4: Board, HUD and animations
+
+- [x] Responsive board with owner bands, houses, hotels and mortgages
+- [x] 3D dice, token hopping, card reveal, live feed
+- [x] Player list with cash, net worth and properties, mute, emotes
+
+## Phase 5: Trading, auctions, property management and audio
+
+- [x] Property drawer, trades with counter-offers, live auctions
+- [x] Synthesized sound, bankruptcy and victory screens, rematch
+
+## Phase 6: Polish and deployment
+
+- [x] Playthroughs in three browsers at once, desktop and phone
+- [x] `README.md`, `render.yaml`, `vercel.json`
+
+## After the first release
+
+- [x] French and Arabic, with English as the base. Each player picks a language
+- [x] Right-to-left layout for Arabic
+- [x] Checked with 8 players at once
+- [x] A second edition, Brassgate: a big city on a light board, chosen by the host
+- [x] The host's computer is the server: one command, a Wi-Fi link and an internet link
+- [x] A second way online when the first is blocked, and links are tested before they are shown
+- [x] v1.1.0: compressed files, much smaller updates, faster connecting, dice that react at once
+- [x] Version and delay shown in the app
+- [ ] Let a player take their seat back when the internet link changes mid-game
+- [x] The internet link and `host-game.cmd` work on a real Windows computer
+- [ ] Put the game on Render
+
+## Ideas for later
+
+- [ ] Computer players
+- [ ] A shorter game mode with a time limit
+- [ ] Saving games so a server restart does not end them

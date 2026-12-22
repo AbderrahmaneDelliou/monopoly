@@ -1,0 +1,201 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-display: 'Bricolage Grotesque Variable', 'Readex Pro Variable', sans-serif;
+  --font-sans: 'Figtree Variable', 'Readex Pro Variable', sans-serif;
+
+  --color-night: #0d1a18;
+  --color-felt: #12332c;
+  --color-felt-light: #1b4a3f;
+  --color-paper: #f4f1e6;
+  --color-ink: #17211f;
+  --color-mist: #a9bdb6;
+  --color-lamp: #f3c969;
+  --color-lamp-bright: #ffdb85;
+  --color-alarm: #ef7a5f;
+  --color-lamp-deep: #a9812c;
+  --color-glass: rgb(24 52 46 / 0.86);
+  --color-control: rgb(255 255 255 / 0.12);
+  --color-control-hover: rgb(255 255 255 / 0.2);
+  --color-well: rgb(0 0 0 / 0.25);
+  --color-skyline: transparent;
+}
+
+/* Brassgate, the city edition: a slate blue table under a light board. */
+[data-edition='city'],
+[data-edition='city'] :is(dialog, .on-table) {
+  --color-night: #141c28;
+  --color-felt: #26384f;
+  --color-felt-light: #35506f;
+  --color-paper: #fbfbf8;
+  --color-ink: #1b2836;
+  --color-mist: #aab9c8;
+  --color-lamp: #ffb35c;
+  --color-lamp-bright: #ffc988;
+  --color-lamp-deep: #b36f22;
+  --color-alarm: #ff8a75;
+  --color-glass: rgb(33 47 66 / 0.9);
+  --color-well: rgb(0 0 0 / 0.25);
+  --color-control: rgb(255 255 255 / 0.12);
+  --color-control-hover: rgb(255 255 255 / 0.2);
+}
+
+/* The open middle and the corners, where text is dark on light. */
+[data-edition='city'] .board-light {
+  --color-felt: #dbe6ef;
+  --color-felt-light: #edf3f7;
+  --color-paper: #1b2836;
+  --color-ink: #ffffff;
+  --color-mist: #4b5c6d;
+  --color-lamp: #ad4319;
+  --color-lamp-bright: #c4501f;
+  --color-lamp-deep: #742a0d;
+  --color-alarm: #a92a1c;
+  --color-control: rgb(27 40 54 / 0.12);
+  --color-control-hover: rgb(27 40 54 / 0.2);
+  --color-well: rgb(255 255 255 / 0.78);
+  --color-skyline: #c3d3e0;
+  color: var(--color-paper);
+}
+
+html {
+  background: var(--color-night);
+}
+
+body {
+  min-height: 100dvh;
+  background: radial-gradient(ellipse at 40% 35%, var(--color-felt), var(--color-night) 80%) fixed;
+  color: var(--color-paper);
+  font-family: var(--font-sans);
+  scrollbar-color: rgb(255 255 255 / 0.25) transparent;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-lamp);
+  outline-offset: 2px;
+}
+
+/* Drawn inside the dialog, which clips anything outside its edges. */
+dialog :focus-visible {
+  outline-offset: -2px;
+}
+
+/* Arabic letters join up, so spacing them out would break words apart. */
+:lang(ar) {
+  letter-spacing: 0 !important;
+}
+
+input {
+  background: rgb(0 0 0 / 0.28);
+  border: 1px solid rgb(255 255 255 / 0.22);
+}
+
+@utility glass {
+  background: var(--color-glass);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  backdrop-filter: blur(14px);
+}
+
+dialog::backdrop {
+  background: rgb(5 14 12 / 0.6);
+}
+
+dialog[open] {
+  animation: rise 0.2s ease-out;
+}
+
+dialog.drawer[open] {
+  animation: slide-in 0.24s ease-out;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+[dir='rtl'] dialog.drawer[open] {
+  animation-name: slide-in-rtl;
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes slide-in-rtl {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes float-up {
+  from {
+    transform: translateY(0) rotate(-4deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-115dvh) rotate(5deg);
+    opacity: 0.6;
+  }
+}
+
+/* Dice: two real cubes, turned so that the rolled face looks at you. */
+.die {
+  width: var(--die);
+  height: var(--die);
+  perspective: calc(var(--die) * 6);
+}
+
+.die-cube {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.2, 0.7, 0.25, 1);
+}
+
+/* Rolling, while the server is still deciding how the dice will land. */
+.dice-shaking .die-cube {
+  animation: tumble 0.5s linear infinite;
+}
+
+.dice-shaking .die:last-child .die-cube {
+  animation-direction: reverse;
+}
+
+@keyframes tumble {
+  from {
+    transform: rotateX(0) rotateY(0);
+  }
+  to {
+    transform: rotateX(360deg) rotateY(360deg);
+  }
+}
+
+.die-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  padding: 16%;
+  border-radius: 18%;
+  background: linear-gradient(140deg, #fffdf5, #ddd8c6);
+  box-shadow: inset 0 0 6px rgb(0 0 0 / 0.18);
+  backface-visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

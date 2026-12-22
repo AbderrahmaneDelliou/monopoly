@@ -1,0 +1,106 @@
+# Lanternport
+
+A real-time property trading board game for 2 to 8 friends in private rooms. No accounts.
+Read `PROGRESS.md` for what is done and what comes next.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm install` | Install all three packages (npm workspaces) |
+| `npm run dev` | Server on :3001 and client on :5173, both with live reload |
+| `npm run host` | Builds, then makes this computer the server and prints links for friends |
+| `npm test` | Vitest, for `shared`, `server` and `scripts` |
+| `npm run typecheck` | Type check every package |
+| `npm run build` | Production build into `server/dist` and `client/dist` |
+
+## Structure
+
+```
+shared/src/types.ts       GameState, Player, Tile, TradeOffer, AuctionState, GameAction
+shared/src/editions/      One file per edition: its 40 tiles, 8 districts and 32 cards
+shared/src/board.ts       Finds tiles: `getTile(game, index)`, `boardOf(game)`
+shared/src/cards.ts       Card effects and lookup
+shared/src/rules.ts       Read-only rule questions: rent, "can I build here?", net worth
+shared/src/i18n/          English base catalogue, French, Arabic, and the translator
+shared/src/constants.ts   Rule numbers, house rule defaults, tokens, colours
+shared/src/protocol.ts    Typed Socket.io events, both directions
+server/src/engine/        Pure game engine, see its README
+server/src/rooms/         Rooms, seats, reconnecting, input validation, socket events
+server/src/host.ts        Passes the host's links on to players
+scripts/host.mjs          `npm run host`: install, build, server, links. Node built-ins only
+scripts/tunnel.mjs        Internet link: cloudflared (pinned version and checksums), then localhost.run
+scripts/network.mjs       Finds the Wi-Fi address
+host-game.cmd             Double-click start for Windows. Keep its CRLF line endings
+server/test/              Rule tests, room tests, simulated whole games
+client/src/lib/client.ts  All requests to the server, and the room state
+client/src/lib/playback.ts  Queues server states while dice and tokens animate
+client/src/lib/session.ts Saved seats: one per tab, plus a list for rejoining
+client/src/screens/       Home, waiting room, game, game over
+client/src/board/         Board, tiles, tokens, dice
+client/src/panels/        Actions, auction, trade, properties, players, feed
+```
+
+`shared` has no build step. Vite, tsx and esbuild all read its TypeScript directly.
+
+## Architecture rules
+
+1. **The server decides everything.** A client sends a `GameAction` and gets state back. It never
+   decides money, dice, rent or ownership. It may call `shared/src/rules.ts` to explain or disable
+   a button, and the engine checks the same function again.
+2. **The engine is pure.** Code in `server/src/engine` takes state and an action and returns new
+   state. Randomness and the clock are passed in, so tests are repeatable. No Express, Socket.io or
+   timers there.
+3. **Never send `GameState` to a client.** Send `PublicGameState`, which leaves out deck order.
+   Session tokens never appear in room or game state, only in the `SeatGrant` for their owner.
+4. **Treat every socket payload as hostile.** Types are not checks: validate in `rooms/schemas.ts`.
+5. **Rule numbers live in `shared/src/constants.ts`** and tile data in `editions/`. No magic numbers.
+6. **No text for players outside `shared/src/i18n`.** Add the key to `en.ts` first, then `fr.ts` and
+   `ar.ts`: type checks and tests fail until all three match. The server sends a `Message` (a key and
+   values), never a sentence, because each player reads it in their own language.
+7. In styles use `ms`, `pe`, `start`, `end`, `text-start` instead of left and right, so Arabic mirrors.
+   The board itself keeps `dir="ltr"`.
+8. Money is always a whole number of dollars.
+9. **The board shows `viewStore`, not the newest server state.** Playback delays it on purpose.
+10. **Invite links come from `invite()` in `client.ts`**, never from the address bar: the host's own
+    page is on localhost, which friends cannot open.
+11. If a socket event changes in a breaking way, bump `PROTOCOL_VERSION`.
+
+## Editions
+
+An edition is places, prices, cards, words and colours. Rules and board shape never differ, so nothing
+in the engine may ask which edition is played. It is `rules.edition`, chosen by the host in the lobby.
+A tile index means nothing without its edition, but district and card ids are unique across editions.
+
+To add one: its id and districts in `types.ts`, a file in `editions/`, its words in `i18n/<id>/`, its
+icons in `client/src/board/tiles.ts`, its colours in `client/src/index.css` (`[data-edition]`), and its
+name in the waiting room's picker. Types and tests point at whatever is missing.
+
+`.board-light` marks the parts of the board that are light in the city edition, and `.on-table` puts the
+normal colours back for cards lying on it.
+
+## Releases
+
+Raise `version` in the root `package.json` for every delivery (and run `npm install` to update the lock
+file). The app shows it. Zips are named `lanternport-v<version>.zip`, with one folder of the same name.
+
+## Speed
+
+A home connection may be uploading to eight players, so keep messages small. `game:state` carries only
+new log lines, and `playback.ts` adds them to the ones it has. The client build leaves `.br` and `.gz`
+copies that `server/src/static.ts` sends. Dice start moving on the click, before the server answers.
+
+## Original content
+
+Every edition is its own. Its name, place names, prices, layout, card text, tokens and art are
+original. Do not bring in names, card wording, artwork or mascots from any published board game.
+
+Terms in code follow the harbour edition: *Lockup* is jail, a *release pass* gets you out of it, *Lantern Square* is the jackpot corner,
+*Turn of the Tide* (`tide`) and *Town Notice* (`town`) are the two card decks.
+
+## Design
+
+Dark slate and emerald felt table, warm lamplight yellow as the single accent, off-white property
+cards. Bricolage Grotesque for headings, Figtree for text, both self-hosted. Theme tokens are in
+`client/src/index.css`. Every district has a glyph as well as a colour, so colour is never the only
+cue. Respect `prefers-reduced-motion`.

@@ -116,6 +116,7 @@ const SOUNDS = {
     tone({ frequency: 587, duration: 0.14 });
     tone({ frequency: 880, at: 0.12, duration: 0.24 });
   },
+  message: () => [740, 990].forEach((frequency, i) => tone({ frequency, at: i * 0.06, duration: 0.1, gain: 0.22 })),
   offer: () => [660, 830].forEach((frequency, i) => tone({ frequency, at: i * 0.1, duration: 0.2 })),
   out: () => [392, 330, 262, 196].forEach((frequency, i) => tone({ frequency, at: i * 0.16, duration: 0.28, type: 'triangle' })),
   win: () =>

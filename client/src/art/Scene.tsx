@@ -1,0 +1,112 @@
+import type { EditionId } from '@lanternport/shared';
+
+const WIDTH = 880;
+const GROUND = 240;
+
+/** Width, height and roof of each city building, drawn from left to right. */
+const BUILDINGS: [width: number, height: number, roof?: 'mast' | 'slope' | 'dome'][] = [
+  [46, 70], [34, 118, 'slope'], [52, 92], [30, 150, 'mast'], [44, 108], [58, 64, 'dome'], [36, 172],
+  [40, 128, 'slope'], [28, 214, 'mast'], [50, 146], [62, 84, 'dome'], [38, 188, 'slope'], [44, 120],
+  [30, 162, 'mast'], [56, 78], [40, 136], [48, 96, 'slope'], [34, 124], [60, 58, 'dome'], [50, 90],
+];
+
+/** Which windows have the light on. Fixed, so the picture never flickers. */
+const isLit = (building: number, row: number, column: number) => (building * 7 + row * 5 + column * 3) % 4 === 0;
+
+function City() {
+  let x = 0;
+  return BUILDINGS.map(([width, height, roof], i) => {
+    const left = x;
+    const top = GROUND - height;
+    const middle = left + width / 2;
+    x += width;
+    const columns = Math.floor((width - 8) / 10);
+    const rows = Math.floor((height - 12) / 16);
+    return (
+      <g key={left}>
+        <g className="fill-scenery" opacity={i % 2 ? 1 : 0.7}>
+          <rect x={left} y={top} width={width} height={height} />
+          {roof === 'mast' && <rect x={middle - 1.5} y={top - 24} width={3} height={24} />}
+          {roof === 'slope' && <path d={`M${left} ${top}V${top - 16}L${left + width} ${top}Z`} />}
+          {roof === 'dome' && <circle cx={middle} cy={top} r={width / 3} />}
+        </g>
+        {Array.from({ length: rows * columns }, (_, n) => {
+          const [row, column] = [Math.floor(n / columns), n % columns];
+          return (
+            <rect
+              key={n}
+              x={middle - columns * 5 + column * 10 + 2}
+              y={top + 10 + row * 16}
+              width={6}
+              height={8}
+              className={isLit(i, row, column) ? 'fill-window-lit' : 'fill-window'}
+            />
+          );
+        })}
+      </g>
+    );
+  });
+}
+
+/** Position, width and wall height of each harbour house. They stand on the quay. */
+const HOUSES: [left: number, width: number, height: number][] = [
+  [150, 44, 52], [198, 36, 74], [238, 50, 46], [292, 38, 64], [334, 46, 84], [384, 30, 50],
+  [506, 36, 48], [546, 44, 78], [594, 40, 54],
+];
+const QUAY = 196;
+
+function Harbour() {
+  return (
+    <>
+      <path d="M0 160C90 96 180 120 280 104S470 60 600 118 800 150 880 120V240H0z" className="fill-scenery" opacity={0.45} />
+      {HOUSES.map(([left, width, height], i) => {
+        const top = QUAY - height;
+        const middle = left + width / 2;
+        return (
+          <g key={left}>
+            <path
+              d={`M${left} ${QUAY}V${top}L${middle} ${top - 24}L${left + width} ${top}V${QUAY}z`}
+              className="fill-scenery"
+              opacity={i % 2 ? 1 : 0.8}
+            />
+            {[0, 1, 2, 3].map((n) => (
+              <rect
+                key={n}
+                x={middle - 11 + (n % 2) * 14}
+                y={top + 6 + Math.floor(n / 2) * 20}
+                width={8}
+                height={11}
+                className={isLit(i, n, 1) || isLit(i, n, 2) ? 'fill-window-lit' : 'fill-window'}
+              />
+            ))}
+          </g>
+        );
+      })}
+      {/* The lighthouse on its rock, with the beam over the bay. */}
+      <path d="M452 47L190 6v66z" className="fill-window-lit" opacity={0.2} />
+      <path d="M410 200c12-24 88-24 100 0z" className="fill-scenery" />
+      <path d="M444 62h32l8 134h-48zM438 56h44v7h-44zM442 36l18-16 18 16z" className="fill-scenery" />
+      <rect x={448} y={37} width={24} height={19} className="fill-window-lit" />
+      <path d="M0 196H630l12 10H880V240H0z" className="fill-water" />
+      {/* Two moored boats. */}
+      <path d="M40 206h84l-14 20H54zM80 130v70h-4v-70zM84 136l34 58H84zM72 146l-26 48h26z" className="fill-scenery" />
+      <path d="M660 214h56l-9 14h-38zM688 168v42h-3v-42zM691 172l20 34h-20z" className="fill-scenery" />
+      <path
+        d="M150 214h60M250 226h80M380 212h50M470 228h90M590 216h40M740 222h70M20 234h60"
+        className="stroke-window-lit"
+        strokeWidth={2.5}
+        strokeLinecap="round"
+        opacity={0.35}
+      />
+    </>
+  );
+}
+
+/** The edition's town along the bottom of whatever holds it. Its colours are in `index.css`. */
+export function Scene({ edition, className = '' }: { edition: EditionId; className?: string }) {
+  return (
+    <svg aria-hidden viewBox={`0 0 ${WIDTH} ${GROUND}`} preserveAspectRatio="xMidYMax slice" className={className}>
+      {edition === 'city' ? <City /> : <Harbour />}
+    </svg>
+  );
+}

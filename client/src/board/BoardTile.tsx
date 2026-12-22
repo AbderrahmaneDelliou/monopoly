@@ -7,11 +7,12 @@ import {
   type Tile,
 } from '@lanternport/shared';
 import { memo } from 'react';
-import { PLAYER_HEX } from '../ui/theme.ts';
-import { tileColor, tileIcon, tilePlace, type Side } from './tiles.ts';
+import { Picture } from '../art/Picture.tsx';
+import { PLAYER_HEX, TOKEN_ICON } from '../ui/theme.ts';
+import { tileColor, tilePlace, type Side } from './tiles.ts';
 import { useT } from '../lib/language.ts';
 
-/** The colour strip always faces the middle of the board, and the owner's band faces out. */
+/** The colour strip always faces the middle of the board. */
 const DIRECTION: Record<Side, string> = {
   left: 'flex-row-reverse',
   right: 'flex-row',
@@ -33,7 +34,6 @@ export const BoardTile = memo(function BoardTile({ tile, edition, property, owne
   const { row, column, side } = tilePlace(tile.index);
   const isCorner = tile.index % 10 === 0;
   const isSideways = side === 'left' || side === 'right';
-  const Icon = tileIcon(tile, edition);
   const price = 'price' in tile ? tile.price : tile.kind === 'tax' ? tile.amount : null;
 
   const label = [
@@ -54,7 +54,7 @@ export const BoardTile = memo(function BoardTile({ tile, edition, property, owne
         style={{ gridRow: row, gridColumn: column }}
         className="flex cursor-pointer flex-col items-center justify-center gap-[4%] board-light rounded-[6%] bg-felt-light p-[5%] text-center font-display leading-tight font-bold text-paper hover:brightness-125"
       >
-        {Icon && <Icon aria-hidden className="size-[34%] text-lamp" />}
+        <Picture edition={edition} index={tile.index} className="min-h-0 w-[78%] flex-1" />
         <span className="hidden text-[1.35cqw] @2xl:block">{t.tile(tile.index)}</span>
         {tile.kind === 'jackpot' && jackpot !== null && (
           <span className="text-[max(9px,1.4cqw)] text-lamp tabular-nums">{t.money(jackpot)}</span>
@@ -68,7 +68,11 @@ export const BoardTile = memo(function BoardTile({ tile, edition, property, owne
       type="button"
       aria-label={label}
       onClick={() => onOpen(tile.index)}
-      style={{ gridRow: row, gridColumn: column }}
+      style={{
+        gridRow: row,
+        gridColumn: column,
+        backgroundColor: owner && `color-mix(in srgb, ${PLAYER_HEX[owner.color]} 24%, var(--color-paper))`,
+      }}
       className={`relative flex min-h-0 min-w-0 cursor-pointer overflow-hidden rounded-[5%] bg-paper text-ink hover:brightness-108 ${DIRECTION[side]}`}
     >
       {'price' in tile && (
@@ -80,22 +84,21 @@ export const BoardTile = memo(function BoardTile({ tile, edition, property, owne
         </span>
       )}
       <span
-        className={`flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center gap-[3%] px-[3%] text-center ${property?.mortgaged ? 'opacity-35' : ''}`}
+        className={`flex min-h-0 min-w-0 flex-1 items-center gap-[3%] text-center ${side === 'top' ? 'flex-col-reverse' : 'flex-col'}`}
       >
-        {Icon && <Icon aria-hidden className={`shrink-0 opacity-75 ${isSideways ? 'h-[36%] w-auto' : 'h-auto w-[36%]'}`} />}
-        <span className="hidden text-[max(9.5px,1.18cqw)] leading-[1.08] font-semibold wrap-anywhere hyphens-auto @2xl:block">
-          {t.tile(tile.index)}
-        </span>
-        {price !== null && (
-          <span className="text-[max(7.5px,1.15cqw)] leading-none tabular-nums opacity-75">{t.money(price)}</span>
-        )}
-      </span>
-      {owner && (
         <span
-          className={`shrink-0 ${isSideways ? 'h-full w-[9%]' : 'h-[9%] w-full'}`}
-          style={{ backgroundColor: PLAYER_HEX[owner.color], boxShadow: '0 0 0 1px rgb(0 0 0 / 0.35)' }}
-        />
-      )}
+          className={`flex min-h-0 w-full flex-1 items-center gap-[4%] px-[3%] py-[4%] ${side === 'top' ? 'flex-col-reverse' : 'flex-col'} ${property?.mortgaged ? 'opacity-35' : ''}`}
+        >
+          <Picture edition={edition} index={tile.index} className="min-h-0 w-full flex-1" />
+          <span className="hidden text-[max(9.5px,1.2cqw)] leading-[1.05] font-bold wrap-anywhere hyphens-auto @2xl:block">
+            {t.tile(tile.index)}
+          </span>
+          {price !== null && !owner && (
+            <span className="text-[max(8px,1.25cqw)] leading-none font-semibold tabular-nums">{t.money(price)}</span>
+          )}
+        </span>
+        {owner && <OwnerPlate owner={owner} />}
+      </span>
       {property?.mortgaged && (
         <span className="absolute inset-0 grid place-items-center">
           <span className="-rotate-12 rounded bg-ink px-[0.5cqw] text-[max(7px,1cqw)] font-bold text-paper">
@@ -108,6 +111,23 @@ export const BoardTile = memo(function BoardTile({ tile, edition, property, owne
   );
 });
 
+/** Four walls and a roof. A hotel is a bigger one. */
+const HOUSE_SHAPE = '[clip-path:polygon(50%_0,100%_42%,100%_100%,0_100%,0_42%)]';
+
+/** Who bought this place. It takes the spot of the price, which no longer matters. */
+function OwnerPlate({ owner }: { owner: Player }) {
+  const Token = TOKEN_ICON[owner.token];
+  return (
+    <span
+      className="flex w-full shrink-0 items-center justify-center gap-[4%] px-[4%] py-[max(1px,0.3cqw)] text-[max(8.5px,1.2cqw)] leading-[1.2] font-bold text-ink"
+      style={{ backgroundColor: PLAYER_HEX[owner.color] }}
+    >
+      <Token aria-hidden strokeWidth={2.6} className="size-[1.25em] shrink-0" />
+      <bdi className="hidden truncate @2xl:block">{owner.name}</bdi>
+    </span>
+  );
+}
+
 function StripContent({ tile, buildings }: { tile: Tile; buildings: number }) {
   if (tile.kind !== 'property') return null;
   if (buildings === 0) {
@@ -118,9 +138,9 @@ function StripContent({ tile, buildings }: { tile: Tile; buildings: number }) {
     );
   }
   if (buildings === HOTEL_LEVEL) {
-    return <span className="size-[1.7cqw] rounded-[0.25cqw] border-[0.18cqw] border-lamp bg-ink" />;
+    return <span className={`h-[1.9cqw] w-[2.6cqw] bg-ink ${HOUSE_SHAPE}`} />;
   }
   return Array.from({ length: buildings }, (_, i) => (
-    <span key={i} className="size-[1.05cqw] rounded-[0.2cqw] bg-ink" />
+    <span key={i} className={`size-[1.15cqw] bg-ink ${HOUSE_SHAPE}`} />
   ));
 }

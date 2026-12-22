@@ -10,7 +10,7 @@ Read `PROGRESS.md` for what is done and what comes next.
 | `npm install` | Install all three packages (npm workspaces) |
 | `npm run dev` | Server on :3001 and client on :5173, both with live reload |
 | `npm run host` | Builds, then makes this computer the server and prints links for friends |
-| `npm test` | Vitest, for `shared`, `server` and `scripts` |
+| `npm test` | Vitest, for `shared`, `server`, `client` and `scripts` |
 | `npm run typecheck` | Type check every package |
 | `npm run build` | Production build into `server/dist` and `client/dist` |
 
@@ -38,7 +38,8 @@ client/src/lib/playback.ts  Queues server states while dice and tokens animate
 client/src/lib/session.ts Saved seats: one per tab, plus a list for rejoining
 client/src/screens/       Home, waiting room, game, game over
 client/src/board/         Board, tiles, tokens, dice
-client/src/panels/        Actions, auction, trade, properties, players, feed
+client/src/panels/        Actions, auction, trade, properties, players, chat with the game's events in it
+client/src/art/           Every drawing: one picture per tile, and the town scenes
 ```
 
 `shared` has no build step. Vite, tsx and esbuild all read its TypeScript directly.
@@ -73,7 +74,7 @@ in the engine may ask which edition is played. It is `rules.edition`, chosen by 
 A tile index means nothing without its edition, but district and card ids are unique across editions.
 
 To add one: its id and districts in `types.ts`, a file in `editions/`, its words in `i18n/<id>/`, its
-icons in `client/src/board/tiles.ts`, its colours in `client/src/index.css` (`[data-edition]`), and its
+pictures in `client/src/art/<id>.ts` and `Scene.tsx`, its colours in `client/src/index.css` (`[data-edition]`), and its
 name in the waiting room's picker. Types and tests point at whatever is missing.
 
 `.board-light` marks the parts of the board that are light in the city edition, and `.on-table` puts the
@@ -91,6 +92,8 @@ new log lines, and `playback.ts` adds them to the ones it has. The client build 
 copies that `server/src/static.ts` sends. Dice start moving on the click, before the server answers.
 
 ## Original content
+
+Pictures are lists of coloured shapes, drawn for this game. Tiles put the owner's name where the price was.
 
 Every edition is its own. Its name, place names, prices, layout, card text, tokens and art are
 original. Do not bring in names, card wording, artwork or mascots from any published board game.

@@ -5,6 +5,7 @@ import {
 } from '@lanternport/shared';
 import { motion } from 'framer-motion';
 import { leaveRoom, rematch } from '../lib/client.ts';
+import { Scene } from '../art/Scene.tsx';
 import { Button } from '../ui/Button.tsx';
 import { TokenDisc } from '../ui/TokenDisc.tsx';
 import { useT } from '../lib/language.ts';
@@ -29,6 +30,7 @@ export function GameOver({ game, playerId, isHost }: Props) {
   return (
     <div className="fixed inset-0 z-40 grid place-items-center overflow-hidden bg-night/85 p-4 backdrop-blur-sm">
       <div aria-hidden className="pointer-events-none absolute inset-0">
+        <Scene edition={game.rules.edition} className="absolute inset-x-0 bottom-0 h-[38dvh] w-full" />
         {LANTERNS.map(([left, delay, width]) => (
           <span
             key={left}

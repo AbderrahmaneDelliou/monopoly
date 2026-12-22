@@ -2,7 +2,7 @@ import { boardOf, type PublicGameState } from '@lanternport/shared';
 import type { ReactNode } from 'react';
 import type { View } from '../lib/playback.ts';
 import { BoardTile } from './BoardTile.tsx';
-import { Skyline } from './Skyline.tsx';
+import { TableTop } from './TableTop.tsx';
 import { TokenLayer } from './TokenLayer.tsx';
 import { CORNER } from './tiles.ts';
 import { useT } from '../lib/language.ts';
@@ -45,7 +45,7 @@ export function Board({ game, positions, actingId, onOpenTile, children }: Props
           className="board-light relative min-h-0 min-w-0 overflow-hidden rounded-[1cqw] bg-radial-[at_50%_35%] from-felt-light to-felt"
           style={{ gridArea: '2 / 2 / 11 / 11' }}
         >
-          {game.rules.edition === 'city' && <Skyline />}
+          <TableTop edition={game.rules.edition} />
           {children}
         </div>
       </div>

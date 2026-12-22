@@ -4,7 +4,7 @@ import { clientStore } from '../lib/client.ts';
 import { useStore } from '../lib/store.ts';
 import { EMOTE_CHAR } from '../ui/theme.ts';
 import { TokenDisc } from '../ui/TokenDisc.tsx';
-import { tileCenter } from './tiles.ts';
+import { tokenSpot } from './tiles.ts';
 
 /** Spreads tokens that share a tile, in units of a token's width. */
 function offsets(count: number, place: number): [number, number] {
@@ -30,7 +30,7 @@ export function TokenLayer({ players, positions, actingId }: Props) {
         const position = positions[player.id] ?? player.position;
         const sharing = present.filter((other) => (positions[other.id] ?? other.position) === position);
         const [dx, dy] = offsets(sharing.length, sharing.indexOf(player));
-        const { left, top } = tileCenter(position);
+        const { left, top } = tokenSpot(position);
         const emote = emotes.find((bubble) => bubble.playerId === player.id);
         const lockedUp = player.lockupTurns !== null && position === LOCKUP_INDEX;
         return (

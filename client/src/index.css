@@ -18,7 +18,11 @@
   --color-control: rgb(255 255 255 / 0.12);
   --color-control-hover: rgb(255 255 255 / 0.2);
   --color-well: rgb(0 0 0 / 0.25);
-  --color-skyline: transparent;
+  /* The drawn town: walls, dark and lit windows, water. */
+  --color-scenery: #0f2a25;
+  --color-window: #1d463d;
+  --color-window-lit: #f3c969;
+  --color-water: #174a4b;
 }
 
 /* Brassgate, the city edition: a slate blue table under a light board. */
@@ -38,6 +42,9 @@
   --color-well: rgb(0 0 0 / 0.25);
   --color-control: rgb(255 255 255 / 0.12);
   --color-control-hover: rgb(255 255 255 / 0.2);
+  --color-scenery: #1b293b;
+  --color-window: #2b3f58;
+  --color-window-lit: #ffb35c;
 }
 
 /* The open middle and the corners, where text is dark on light. */
@@ -54,8 +61,19 @@
   --color-control: rgb(27 40 54 / 0.12);
   --color-control-hover: rgb(27 40 54 / 0.2);
   --color-well: rgb(255 255 255 / 0.78);
-  --color-skyline: #c3d3e0;
+  --color-scenery: #c3d3e0;
+  --color-window: #d8e4ed;
+  --color-window-lit: #f7d488;
   color: var(--color-paper);
+}
+
+/* The harbour's own town colours, for its preview while the city edition is chosen. */
+[data-edition='harbour'] > .board-light {
+  --color-felt: #12332c;
+  --color-felt-light: #1b4a3f;
+  --color-scenery: #0f2a25;
+  --color-window: #1d463d;
+  --color-window-lit: #f3c969;
 }
 
 html {

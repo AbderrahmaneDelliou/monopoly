@@ -14,6 +14,7 @@ import { isRuleError } from '../engine/index.ts';
 import { RoomError, type Room } from './room.ts';
 import {
   actionSchema,
+  chatSchema,
   emoteSchema,
   joinSchema,
   playerIdSchema,
@@ -167,6 +168,13 @@ export function startGateway(io: GameServer): () => void {
         io.to(roomCode).emit('game:emote', { playerId, emote: emote.data });
       }
     });
+
+    socket.on('chat:send', (input, ack) =>
+      handle(chatSchema, input, ack, (text) => {
+        const { room, playerId } = seated();
+        io.to(room.code).emit('chat:message', room.say(playerId, text, Date.now()));
+      }),
+    );
 
     socket.on('disconnect', () => {
       const { roomCode, playerId } = socket.data;

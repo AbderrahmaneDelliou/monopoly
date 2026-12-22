@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import {
   AUCTION_SECONDS,
+  CHAT_BURST,
+  CHAT_BURST_MS,
+  CHAT_LIMIT,
   DEFAULT_HOUSE_RULES,
   MAX_PLAYERS,
   MIN_PLAYERS,
@@ -9,6 +12,7 @@ import {
   actingPlayerId,
 } from '@lanternport/shared';
 import type {
+  ChatMessage,
   GameAction,
   GameState,
   HouseRules,
@@ -55,6 +59,8 @@ interface Seat extends PlayerProfile {
   /** `null` while disconnected. */
   socketId: string | null;
   disconnectedAt: number;
+  /** When this player's latest chat messages were sent. */
+  chattedAt: number[];
 }
 
 export interface RoomListener {
@@ -74,6 +80,8 @@ export class Room {
   private game: GameState | null = null;
   /** The newest log line that players have been sent. */
   private sentLogId = 0;
+  private chat: ChatMessage[] = [];
+  private nextChatId = 1;
   private gameChangedAt = 0;
   private wasEmpty = false;
   private readonly listener: RoomListener;
@@ -109,6 +117,7 @@ export class Room {
       ready: false,
       socketId,
       disconnectedAt: 0,
+      chattedAt: [],
     };
     this.seats.push(seat);
     if (this.seats.length === 1) this.hostId = seat.id;
@@ -215,8 +224,30 @@ export class Room {
     this.assertHost(hostId);
     if (this.game?.status !== 'finished') throw new RoomError('stillPlaying');
     this.game = null;
+    // The next game counts its log lines from the start again.
+    this.chat = this.chat.map((message) => ({ ...message, afterLogId: 0 }));
     for (const seat of this.seats) seat.ready = false;
     this.listener.roomChanged(this);
+  }
+
+  // --- Chat --------------------------------------------------------------
+
+  /** Anyone with a seat may talk, also in the lobby or after going bankrupt. */
+  say(playerId: PlayerId, text: string, now: number): ChatMessage {
+    const seat = this.seat(playerId);
+    const recent = seat.chattedAt.filter((at) => now - at < CHAT_BURST_MS);
+    if (recent.length >= CHAT_BURST) throw new RoomError('chatTooFast');
+    seat.chattedAt = [...recent, now];
+    const message: ChatMessage = {
+      id: this.nextChatId++,
+      playerId,
+      name: seat.name,
+      color: seat.color,
+      text,
+      afterLogId: this.game?.log.at(-1)?.id ?? 0,
+    };
+    this.chat = [...this.chat, message].slice(-CHAT_LIMIT);
+    return message;
   }
 
   // --- Game --------------------------------------------------------------
@@ -315,6 +346,7 @@ export class Room {
       sessionToken: seat.sessionToken,
       room: this.toState(),
       game: this.publicGame(),
+      chat: this.chat,
     };
   }
 

@@ -8,6 +8,7 @@ import {
 import { useState, type FormEvent } from 'react';
 import { createRoom, invitedCode, joinRoom, resumeSeat, toast } from '../lib/client.ts';
 import { forgetSeat, saveProfile, savedProfile, savedSeats, type SavedSeat } from '../lib/session.ts';
+import { Scene } from '../art/Scene.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Deed } from '../ui/Deed.tsx';
 import { LanguagePicker } from '../ui/LanguagePicker.tsx';
@@ -87,7 +88,9 @@ export function HomeScreen() {
   );
 
   return (
-    <main className="mx-auto grid min-h-dvh max-w-6xl items-center gap-10 px-5 py-10 lg:grid-cols-[1fr_26rem] lg:gap-16">
+    <>
+    <Scene edition="harbour" className="fixed inset-x-0 bottom-0 h-[34dvh] w-full opacity-80" />
+    <main className="relative mx-auto grid min-h-dvh max-w-6xl items-center gap-10 px-5 py-10 lg:grid-cols-[1fr_26rem] lg:gap-16">
       <div>
         <h1 className="font-display text-6xl leading-none font-extrabold tracking-tight sm:text-8xl">
           {GAME_NAME}
@@ -131,5 +134,6 @@ export function HomeScreen() {
         </div>
       </section>
     </main>
+    </>
   );
 }

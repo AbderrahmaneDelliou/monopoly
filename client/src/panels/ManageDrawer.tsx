@@ -18,6 +18,7 @@ import {
 } from '@lanternport/shared';
 import { Minus, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { Picture } from '../art/Picture.tsx';
 import { tileColor } from '../board/tiles.ts';
 import { act } from '../lib/client.ts';
 import { Button } from '../ui/Button.tsx';
@@ -97,6 +98,7 @@ function PropertyRow({ game, playerId, tile }: { game: PublicGameState; playerId
     <li className="overflow-hidden rounded-lg bg-paper text-ink">
       <div className="flex">
         <span aria-hidden className="w-2.5 shrink-0" style={{ backgroundColor: tileColor(tile) }} />
+        <Picture edition={game.rules.edition} index={index} className="ms-2 h-11 shrink-0 self-center" />
         <div className="min-w-0 flex-1 px-3 py-2">
           <div className="flex items-center justify-between gap-2">
             <p className={`truncate font-semibold ${mortgaged ? 'line-through opacity-60' : ''}`}>{t.tile(tile.index)}</p>

@@ -1,7 +1,8 @@
 /** Everything the interface can ask for, and the state it gets back. */
-import { PROTOCOL_VERSION } from '@lanternport/shared';
+import { CHAT_LIMIT, PROTOCOL_VERSION } from '@lanternport/shared';
 import type {
   Ack,
+  ChatMessage,
   EmoteId,
   GameAction,
   HouseRules,
@@ -22,6 +23,7 @@ import {
   tabSeat,
   type SavedSeat,
 } from './session.ts';
+import { play } from './sound.ts';
 import { socket } from './socket.ts';
 import { createStore } from './store.ts';
 
@@ -52,6 +54,7 @@ interface ClientState {
   playerId: PlayerId | null;
   toasts: Toast[];
   emotes: EmoteBubble[];
+  chat: ChatMessage[];
   /** Set when a player's own computer is the server. */
   share: ShareInfo | null;
   /** Round trip to the server in milliseconds. */
@@ -65,6 +68,7 @@ export const clientStore = createStore<ClientState>({
   playerId: null,
   toasts: [],
   emotes: [],
+  chat: [],
   share: null,
   delay: null,
 });
@@ -138,18 +142,18 @@ function setAddress(code: string | null): void {
   history.replaceState(null, '', code ? `?room=${code}` : location.pathname);
 }
 
-function enterRoom({ playerId, sessionToken, room, game }: SeatGrant): void {
+function enterRoom({ playerId, sessionToken, room, game, chat }: SeatGrant): void {
   const name = room.players.find((player) => player.id === playerId)?.name ?? '';
   saveSeat({ code: room.code, sessionToken, name });
   setAddress(room.code);
   showNow(game, playerId);
-  clientStore.set({ room, playerId, restoring: false });
+  clientStore.set({ room, playerId, chat, restoring: false });
 }
 
 function exitRoom(): void {
   setAddress(null);
   showNow(null, null);
-  clientStore.set({ room: null, playerId: null, restoring: false });
+  clientStore.set({ room: null, playerId: null, chat: [], restoring: false });
 }
 
 export async function createRoom(profile: PlayerProfile): Promise<void> {
@@ -211,6 +215,7 @@ export const startGame = () => run((ack) => socket.emit('room:start', ack));
 export const rematch = () => run((ack) => socket.emit('room:rematch', ack));
 export const act = (action: GameAction) => run((ack) => socket.emit('game:action', action, ack));
 export const sendEmote = (emote: EmoteId) => void socket.emit('game:emote', emote);
+export const sendChat = (text: string) => run((ack) => socket.emit('chat:send', text, ack));
 
 // --- Server events -------------------------------------------------------
 
@@ -241,7 +246,11 @@ socket.on('connect_error', onLost);
 
 socket.on('room:state', (room) => {
   if (room.code !== clientStore.get().room?.code) return;
-  if (room.status === 'lobby') showNow(null, clientStore.get().playerId);
+  if (room.status === 'lobby') {
+    showNow(null, clientStore.get().playerId);
+    // As on the server: the next game counts its log lines from the start again.
+    clientStore.set({ chat: clientStore.get().chat.map((message) => ({ ...message, afterLogId: 0 })) });
+  }
   clientStore.set({ room });
 });
 socket.on('game:state', (game) => {
@@ -259,4 +268,9 @@ socket.on('game:emote', ({ playerId, emote }) => {
   setTimeout(() => {
     clientStore.set({ emotes: clientStore.get().emotes.filter(({ id }) => id !== bubble.id) });
   }, EMOTE_MS);
+});
+socket.on('chat:message', (message) => {
+  const { chat, playerId } = clientStore.get();
+  clientStore.set({ chat: [...chat, message].slice(-CHAT_LIMIT) });
+  if (message.playerId !== playerId) play('message');
 });

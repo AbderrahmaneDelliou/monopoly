@@ -8,6 +8,7 @@ import {
 } from '@lanternport/shared';
 import { motion } from 'framer-motion';
 import { useState } from 'react';
+import { Picture } from '../art/Picture.tsx';
 import { tileColor } from '../board/tiles.ts';
 import { act } from '../lib/client.ts';
 import { Button } from '../ui/Button.tsx';
@@ -53,7 +54,8 @@ export function AuctionPanel({ game, auction, playerId, onOpenTile }: Props) {
         className="flex w-full cursor-pointer items-center justify-between gap-2 px-4 py-2 text-start"
         style={{ backgroundColor: tileColor(tile) }}
       >
-        <span className="font-display text-lg leading-tight font-extrabold">{t.tile(tile.index)}</span>
+        <Picture edition={game.rules.edition} index={tile.index} className="h-11 shrink-0 rounded-md bg-white/85 p-0.5" />
+        <span className="flex-1 font-display text-lg leading-tight font-extrabold">{t.tile(tile.index)}</span>
         <span className="text-sm font-semibold whitespace-nowrap">
           {t('worth', { amount: { money: tile.price } })}
         </span>

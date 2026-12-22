@@ -1,0 +1,20 @@
+import { BOARD_SIZE, EDITIONS } from '@lanternport/shared';
+import { describe, expect, it } from 'vitest';
+import { CITY_PICTURES } from '../src/art/city.ts';
+import { HARBOUR_PICTURES } from '../src/art/harbour.ts';
+
+const PICTURES = { harbour: HARBOUR_PICTURES, city: CITY_PICTURES };
+
+describe.each(Object.values(EDITIONS))('pictures of $id', ({ id, board }) => {
+  it('has one for every tile', () => {
+    expect(Object.keys(PICTURES[id])).toHaveLength(BOARD_SIZE);
+    for (const { index, name } of board) expect(PICTURES[id][index]?.length, name).toBeGreaterThan(0);
+  });
+
+  it('gives every deck one picture of its own', () => {
+    for (const deck of ['tide', 'town']) {
+      const tiles = board.filter((tile) => tile.kind === 'card' && tile.deck === deck);
+      expect(new Set(tiles.map(({ index }) => PICTURES[id][index])).size).toBe(1);
+    }
+  });
+});

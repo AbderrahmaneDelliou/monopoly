@@ -7,13 +7,13 @@ import {
   type OwnableTile,
   type PublicGameState,
 } from '@lanternport/shared';
-import { TILE_ICON, tileColor } from '../board/tiles.ts';
+import { Picture } from '../art/Picture.tsx';
+import { tileColor } from '../board/tiles.ts';
 import { useT } from '../lib/language.ts';
 
 /** The title card of something you can own: everything it costs and earns. */
 export function Deed({ tile, game }: { tile: OwnableTile; game?: PublicGameState }) {
   const t = useT();
-  const Icon = TILE_ICON[tile.kind];
   const property = game?.properties[tile.index];
   const heading = tile.kind === 'property' ? t.district(tile.district) : t(tile.kind === 'transit' ? 'transitLine' : 'utility');
 
@@ -41,17 +41,16 @@ export function Deed({ tile, game }: { tile: OwnableTile; game?: PublicGameState
 
   return (
     <div className="overflow-hidden rounded-xl bg-paper text-ink shadow-[0_10px_30px_rgb(0_0_0/0.4)]">
-      <div className="px-4 pt-3 pb-4" style={{ backgroundColor: tileColor(tile) }}>
+      <div className="px-4 pt-3 pb-3" style={{ backgroundColor: tileColor(tile) }}>
         <div className="flex items-center justify-between text-sm font-semibold">
           {heading}
-          {tile.kind === 'property' ? (
+          {tile.kind === 'property' && (
             <span aria-hidden className="text-lg leading-none">{DISTRICTS[tile.district].glyph}</span>
-          ) : (
-            Icon && <Icon size={18} aria-hidden />
           )}
         </div>
-        <p className="mt-3 font-display text-2xl leading-tight font-extrabold">{t.tile(tile.index)}</p>
+        <p className="mt-1 font-display text-2xl leading-tight font-extrabold">{t.tile(tile.index)}</p>
       </div>
+      <Picture edition={game?.rules.edition ?? 'harbour'} index={tile.index} className="h-28 w-full bg-ink/6 pt-2" />
       <dl className="px-4 py-3 text-[0.95rem] tabular-nums">
         {rows.map(([label, value], row) => (
           <div

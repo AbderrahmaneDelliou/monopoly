@@ -8,8 +8,11 @@ import {
   type Tile,
   type Translator,
 } from '@lanternport/shared';
+import { Picture } from '../art/Picture.tsx';
 import { Deed } from '../ui/Deed.tsx';
 import { Modal } from '../ui/Modal.tsx';
+import { TokenDisc } from '../ui/TokenDisc.tsx';
+import { PLAYER_HEX } from '../ui/theme.ts';
 import { useT } from '../lib/language.ts';
 
 function explain(tile: Tile, game: PublicGameState, t: Translator): string {
@@ -39,16 +42,26 @@ export function TileModal({ index, game, onClose }: { index: number; game: Publi
   if (!isOwnable(tile)) {
     return (
       <Modal title={t.tile(index)} onClose={onClose}>
+        <Picture edition={game.rules.edition} index={index} className="mb-4 h-40 w-full rounded-xl bg-white/90 p-3" />
         <p className="text-lg">{explain(tile, game, t)}</p>
       </Modal>
     );
   }
   const { ownerId, mortgaged } = game.properties[index]!;
-  const status = ownerId
-    ? t(mortgaged ? 'ownedMortgaged' : 'ownedBy', { player: getPlayer(game, ownerId).name })
-    : t('notOwned');
+  const owner = ownerId ? getPlayer(game, ownerId) : null;
   return (
-    <Modal title={status} onClose={onClose}>
+    <Modal title={t.tile(index)} onClose={onClose}>
+      {owner ? (
+        <p
+          className="mb-3 flex items-center gap-3 rounded-xl px-3 py-2 font-semibold text-ink"
+          style={{ backgroundColor: PLAYER_HEX[owner.color] }}
+        >
+          <TokenDisc color={owner.color} token={owner.token} className="size-9" />
+          {t(mortgaged ? 'ownedMortgaged' : 'ownedBy', { player: owner.name })}
+        </p>
+      ) : (
+        <p className="mb-3 rounded-xl bg-black/25 px-3 py-2 font-semibold">{t('notOwned')}</p>
+      )}
       <Deed tile={tile} game={game} />
     </Modal>
   );

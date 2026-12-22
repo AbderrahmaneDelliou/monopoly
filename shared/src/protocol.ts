@@ -29,12 +29,24 @@ export interface RoomState {
   rules: HouseRules;
 }
 
+/** Something a player wrote. Name and colour are kept with it, because the player may leave. */
+export interface ChatMessage {
+  id: number;
+  playerId: PlayerId;
+  name: string;
+  color: PlayerColor;
+  text: string;
+  /** The newest line of the game log when this was sent, so both can be shown in order. 0 before a game. */
+  afterLogId: number;
+}
+
 /** Private to one player. The client keeps `sessionToken` in localStorage to reclaim its seat. */
 export interface SeatGrant {
   playerId: PlayerId;
   sessionToken: string;
   room: RoomState;
   game: PublicGameState | null;
+  chat: ChatMessage[];
 }
 
 export type Result<T = undefined> = { ok: true; data: T } | { ok: false; error: Message };
@@ -61,6 +73,7 @@ export interface ClientToServerEvents {
 
   'game:action': (action: GameAction, ack: Ack) => void;
   'game:emote': (emote: EmoteId) => void;
+  'chat:send': (text: string, ack: Ack) => void;
 }
 
 /** Where friends can open the game when a player's own computer is the server. */
@@ -84,6 +97,7 @@ export interface ServerToClientEvents {
   /** `log` holds only the lines added since the last update. A `SeatGrant` has all of them. */
   'game:state': (game: PublicGameState) => void;
   'game:emote': (event: { playerId: PlayerId; emote: EmoteId }) => void;
+  'chat:message': (message: ChatMessage) => void;
 }
 
 /** Attached to each socket by the server once it holds a seat. */

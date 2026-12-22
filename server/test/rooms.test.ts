@@ -1,6 +1,8 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { CHAT_BURST, CHAT_MAX_LENGTH } from '@lanternport/shared';
 import type {
+  ChatMessage,
   ClientToServerEvents,
   Message,
   PlayerProfile,
@@ -89,6 +91,36 @@ describe('rooms over the network', () => {
       takeover: true,
     });
     expect(again.game!.log.map(({ id }) => id)).toEqual(received);
+  });
+
+  it('passes chat on, tidies it up, and keeps it for someone who comes back', async () => {
+    const { host, guest, hostSeat, guestSeat, code } = await twoPlayers();
+    const heard = new Promise<ChatMessage>((resolve) => guest.once('chat:message', resolve));
+    await must(host, 'chat:send', '  hello\n\n there ');
+    expect(await heard).toMatchObject({ playerId: hostSeat.playerId, name: 'Ada', text: 'hello there', afterLogId: 0 });
+    const again = await must<SeatGrant>(open(), 'room:resume', {
+      code,
+      sessionToken: guestSeat.sessionToken,
+      takeover: true,
+    });
+    expect(again.chat).toEqual([await heard]);
+  });
+
+  it('remembers where in the game a message was sent', async () => {
+    const { host, game } = await startedGame();
+    const heard = new Promise<ChatMessage>((resolve) => host.once('chat:message', resolve));
+    await must(host, 'chat:send', 'good luck');
+    expect((await heard).afterLogId).toBe(game.log.at(-1)!.id);
+  });
+
+  it('refuses empty, huge, odd and rapid messages, and strangers', async () => {
+    const { host } = await twoPlayers();
+    for (const text of ['   ', 'x'.repeat(CHAT_MAX_LENGTH + 1), 7, null, { text: 'hi' }]) {
+      expect(await send(host, 'chat:send', text)).toMatchObject({ ok: false, error: { key: 'badInput' } });
+    }
+    expect(await send(open(), 'chat:send', 'hi')).toMatchObject({ ok: false, error: { key: 'notInRoom' } });
+    for (let i = 0; i < CHAT_BURST; i++) await must(host, 'chat:send', `message ${i}`);
+    expect(await send(host, 'chat:send', 'more')).toMatchObject({ ok: false, error: { key: 'chatTooFast' } });
   });
 
   it('creates a room with a 4-letter code and lets a friend join in lower case', async () => {

@@ -23,6 +23,8 @@ import {
   toast,
   type Invite,
 } from '../lib/client.ts';
+import { Scene } from '../art/Scene.tsx';
+import { ChatPanel } from '../panels/ChatPanel.tsx';
 import { Button } from '../ui/Button.tsx';
 import { LanguagePicker } from '../ui/LanguagePicker.tsx';
 import { ProfilePicker } from '../ui/ProfilePicker.tsx';
@@ -118,6 +120,7 @@ export function WaitingRoom({ room, playerId }: { room: RoomState; playerId: str
           <EditionPicker selected={room.rules.edition} disabled={!isHost} />
           <RulesForm rules={room.rules} disabled={!isHost} />
         </section>
+        <ChatPanel playerId={playerId} className="glass h-64 rounded-3xl! p-2 lg:col-span-2" />
       </div>
 
       <footer className="mt-6 flex flex-wrap items-center justify-between gap-4">
@@ -201,13 +204,18 @@ function EditionPicker({ selected, disabled }: { selected: EditionId; disabled: 
             type="button"
             aria-pressed={id === selected}
             onClick={() => setRules({ edition: id })}
-            className="cursor-pointer rounded-xl border-2 border-white/15 bg-black/20 px-3 py-2.5 text-start hover:bg-black/30 disabled:cursor-default aria-pressed:border-lamp"
+            className="cursor-pointer overflow-hidden rounded-xl border-2 border-white/15 bg-black/20 text-start hover:bg-black/30 disabled:cursor-default aria-pressed:border-lamp"
           >
-            <span className="flex items-center justify-between gap-2 font-display text-lg leading-tight font-bold">
+            <span data-edition={id} className="block bg-felt">
+              <span className="board-light block bg-linear-to-b from-felt-light to-felt pt-2">
+                <Scene edition={id} className="h-20 w-full" />
+              </span>
+            </span>
+            <span className="flex items-center justify-between gap-2 px-3 pt-2 font-display text-lg leading-tight font-bold">
               {t(EDITION_WORDS[id].name)}
               {id === selected && <Check size={18} aria-hidden className="text-lamp" />}
             </span>
-            <span className="mt-0.5 block text-sm text-mist">{t(EDITION_WORDS[id].detail)}</span>
+            <span className="mt-0.5 block px-3 pb-2.5 text-sm text-mist">{t(EDITION_WORDS[id].detail)}</span>
           </button>
         ))}
       </div>

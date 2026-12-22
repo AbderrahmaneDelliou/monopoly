@@ -48,6 +48,7 @@
 - [x] A second way online when the first is blocked, and links are tested before they are shown
 - [x] v1.1.0: compressed files, much smaller updates, faster connecting, dice that react at once
 - [x] Version and delay shown in the app
+- [x] v1.2.0: owners named on the board, a drawing for every place, chat beside the board and in the waiting room
 - [ ] Let a player take their seat back when the internet link changes mid-game
 - [x] The internet link and `host-game.cmd` work on a real Windows computer
 - [ ] Put the game on Render

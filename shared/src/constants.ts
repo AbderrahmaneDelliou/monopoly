@@ -3,7 +3,7 @@ import type { HouseRules } from './types.ts';
 export const GAME_NAME = 'Lanternport';
 
 /** Bump whenever the socket contract changes in a way an older client cannot handle. */
-export const PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 5;
 
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 8;
@@ -31,6 +31,12 @@ export const AUCTION_MIN_INCREMENT = 10;
 export const MAX_OPEN_TRADES = 3;
 export const LOG_LIMIT = 80;
 export const NAME_MAX_LENGTH = 16;
+export const CHAT_MAX_LENGTH = 200;
+/** Chat messages a room remembers, for people who come back. */
+export const CHAT_LIMIT = 100;
+/** One player may send this many messages within this many milliseconds. */
+export const CHAT_BURST = 5;
+export const CHAT_BURST_MS = 6000;
 
 export const ROOM_CODE_LENGTH = 4;
 /** Letters only, without I and O, so codes survive being read aloud. */

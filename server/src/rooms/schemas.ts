@@ -1,6 +1,7 @@
 /** Runtime checks for everything a client can send. TypeScript types alone stop nobody. */
 import {
   BOARD_SIZE,
+  CHAT_MAX_LENGTH,
   EDITION_IDS,
   EMOTES,
   NAME_MAX_LENGTH,
@@ -83,6 +84,10 @@ export const actionSchema: z.ZodType<GameAction> = z.discriminatedUnion('type', 
   z.object({ type: z.literal('endTurn') }),
 ]);
 
+export const chatSchema = z
+  .string()
+  .transform((text) => text.replace(/\s+/g, ' ').trim())
+  .pipe(z.string().min(1).max(CHAT_MAX_LENGTH));
 export const emoteSchema = z.enum(EMOTES);
 export const playerIdSchema = id;
 export const readySchema = z.boolean();

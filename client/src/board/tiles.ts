@@ -1,57 +1,4 @@
-import { DISTRICTS, type DeckId, type EditionId, type Tile } from '@lanternport/shared';
-import {
-  Banknote,
-  BusFront,
-  CableCar,
-  CircleParking,
-  Droplets,
-  Flag,
-  LockKeyhole,
-  Mail,
-  Megaphone,
-  Newspaper,
-  PartyPopper,
-  Plane,
-  PlugZap,
-  Receipt,
-  ReceiptText,
-  Router,
-  ScrollText,
-  Ship,
-  Siren,
-  TrainFront,
-  TramFront,
-  Trees,
-  Waves,
-  Zap,
-  type LucideIcon,
-} from 'lucide-react';
-
-export const TILE_ICON: Partial<Record<Tile['kind'], LucideIcon>> = {
-  start: Flag,
-  lockup: LockKeyhole,
-  jackpot: PartyPopper,
-  goToLockup: Siren,
-  tax: Receipt,
-  transit: TramFront,
-  utility: Zap,
-};
-
-/** Tiles that deserve their own picture, by board index. */
-const OWN_ICON: Record<EditionId, Record<number, LucideIcon>> = {
-  harbour: { 5: Ship, 25: CableCar, 27: Droplets, 35: Mail },
-  city: { 0: Banknote, 5: CircleParking, 13: TrainFront, 15: PlugZap, 20: Trees, 25: Router, 27: Plane, 34: BusFront, 36: ReceiptText },
-};
-
-export const DECK_ICON: Record<EditionId, Record<DeckId, LucideIcon>> = {
-  harbour: { tide: Waves, town: ScrollText },
-  city: { tide: Megaphone, town: Newspaper },
-};
-
-export function tileIcon(tile: Tile, edition: EditionId): LucideIcon | undefined {
-  if (tile.kind === 'card') return DECK_ICON[edition][tile.deck];
-  return OWN_ICON[edition][tile.index] ?? TILE_ICON[tile.kind];
-}
+import { DISTRICTS, type Tile } from '@lanternport/shared';
 
 export function tileColor(tile: Tile): string {
   if (tile.kind === 'property') return DISTRICTS[tile.district].color;
@@ -80,8 +27,17 @@ function center(cell: number): number {
   return (CORNER + cell - 1.5) / SPAN;
 }
 
-/** Middle of a tile, in percent of the board. */
-export function tileCenter(index: number): { left: number; top: number } {
-  const { row, column } = tilePlace(index);
-  return { left: center(column) * 100, top: center(row) * 100 };
+/** How far tokens stand from the middle of a tile, in tile widths, so that they cover the picture and not the words. */
+const TOKEN_SHIFT: Record<Side, [x: number, y: number]> = {
+  left: [-0.16, -0.24],
+  right: [0.16, -0.24],
+  top: [0, 0.14],
+  bottom: [0, -0.14],
+};
+
+/** Where tokens stand on a tile, in percent of the board. */
+export function tokenSpot(index: number): { left: number; top: number } {
+  const { row, column, side } = tilePlace(index);
+  const [x, y] = index % 10 === 0 ? [0, -0.2] : TOKEN_SHIFT[side];
+  return { left: (center(column) + x / SPAN) * 100, top: (center(row) + y / SPAN) * 100 };
 }

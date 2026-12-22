@@ -61,6 +61,27 @@ function PlayerRow({ game, player, compact, isMe, isActing, canRemove, onOpenTil
   const emote = useStore(clientStore, (state) => state.emotes.find((bubble) => bubble.playerId === player.id));
   const owned = boardOf(game).filter(isOwnable).filter((tile) => game.properties[tile.index]?.ownerId === player.id);
 
+  const chips = owned.length > 0 && (
+    <div className={`flex flex-wrap gap-1 ${compact ? '' : 'mt-2'}`}>
+      {owned.map((tile) => {
+        const { mortgaged, buildings } = game.properties[tile.index]!;
+        return (
+          <button
+            key={tile.index}
+            type="button"
+            title={t.tile(tile.index)}
+            aria-label={mortgaged ? `${t.tile(tile.index)}, ${t('mortgaged')}` : t.tile(tile.index)}
+            onClick={() => onOpenTile(tile.index)}
+            className={`grid cursor-pointer ${compact ? 'h-4 w-5' : 'h-5 w-7'} place-items-center rounded text-[11px] font-bold text-ink hover:brightness-115 ${mortgaged ? 'opacity-35' : ''}`}
+            style={{ backgroundColor: tileColor(tile) }}
+          >
+            {buildings === 5 ? 'H' : buildings || ''}
+          </button>
+        );
+      })}
+    </div>
+  );
+
   return (
     <li
       aria-current={isActing || undefined}
@@ -80,32 +101,14 @@ function PlayerRow({ game, player, compact, isMe, isActing, canRemove, onOpenTil
               <WifiOff size={14} aria-label={t('away')} className="shrink-0 text-alarm" />
             )}
           </p>
-          <p className="text-sm text-mist tabular-nums">
+          <div className="flex flex-wrap items-center gap-x-2 text-sm text-mist tabular-nums">
             {player.bankrupt ? t('outOfGame') : t('netWorth', { amount: { money: netWorth(game, player.id) } })}
-          </p>
+            {compact && chips}
+          </div>
         </div>
         {!player.bankrupt && <Cash amount={player.cash} />}
       </div>
-      {owned.length > 0 && (
-        <div className={`flex flex-wrap gap-1 ${compact ? 'mt-0.5' : 'mt-2'}`}>
-          {owned.map((tile) => {
-            const { mortgaged, buildings } = game.properties[tile.index]!;
-            return (
-              <button
-                key={tile.index}
-                type="button"
-                title={t.tile(tile.index)}
-                aria-label={mortgaged ? `${t.tile(tile.index)}, ${t('mortgaged')}` : t.tile(tile.index)}
-                onClick={() => onOpenTile(tile.index)}
-                className={`grid cursor-pointer ${compact ? 'h-4 w-6' : 'h-5 w-7'} place-items-center rounded text-[11px] font-bold text-ink hover:brightness-115 ${mortgaged ? 'opacity-35' : ''}`}
-                style={{ backgroundColor: tileColor(tile) }}
-              >
-                {buildings === 5 ? 'H' : buildings || ''}
-              </button>
-            );
-          })}
-        </div>
-      )}
+      {!compact && chips}
       {canRemove && (
         <button
           type="button"

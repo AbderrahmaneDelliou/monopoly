@@ -1,0 +1,107 @@
+/**
+ * Cirta: Constantine in Algeria, the city of bridges, under its ancient name. Every land is a real neighbourhood
+ * or street. Prices are only for the game: no text may call a real place poor or dangerous.
+ */
+import { property, transit, utility, type Edition } from './types.ts';
+
+export const bridges: Edition = {
+  id: 'bridges',
+  districts: {
+    river: { id: 'river', name: 'River Quarter', color: '#7fb2c4', glyph: '≋', houseCost: 50 },
+    blossom: { id: 'blossom', name: 'Orange Blossom Quarter', color: '#eda35c', glyph: '❀', houseCost: 70 },
+    cedar: { id: 'cedar', name: 'Cedar Quarter', color: '#7dac74', glyph: '♣', houseCost: 90 },
+    medina: { id: 'medina', name: 'The Old City', color: '#d9bb52', glyph: '∩', houseCost: 110 },
+    towers: { id: 'towers', name: 'Tower Quarter', color: '#8f9bd3', glyph: '▤', houseCost: 130 },
+    centre: { id: 'centre', name: 'City Centre', color: '#d97b72', glyph: '✶', houseCost: 150 },
+    copper: { id: 'copper', name: 'Copper Quarter', color: '#c08a5a', glyph: '◆', houseCost: 170 },
+    gardens: { id: 'gardens', name: 'Garden Quarter', color: '#b583bd', glyph: '❖', houseCost: 200 },
+  },
+  board: [
+    { kind: 'start', index: 0, name: 'First November Square' },
+    // Bottom side, right to left
+    property(1, 'Oued El Had', 'river', 80, [6, 28, 80, 220, 340, 465]),
+    property(2, 'El Menchar', 'river', 90, [6, 32, 90, 245, 370, 500]),
+    { kind: 'card', index: 3, name: 'City Stroll', deck: 'tide' },
+    property(4, 'Boudraa Salah', 'blossom', 110, [8, 42, 120, 315, 450, 595]),
+    { kind: 'tax', index: 5, name: 'Parking Fee', amount: 110 },
+    transit(6, 'Mellah Slimane Bridge', 180),
+    property(7, 'El Gammas', 'blossom', 120, [9, 46, 130, 345, 490, 635]),
+    property(8, 'Emir Abdelkader', 'blossom', 130, [10, 50, 145, 380, 530, 670]),
+    { kind: 'card', index: 9, name: 'Market Day', deck: 'town' },
+    { kind: 'lockup', index: 10, name: 'Rhumel Gorge' },
+
+    // Left side, going up
+    property(11, 'Ziadia', 'cedar', 150, [12, 60, 170, 440, 610, 770]),
+    { kind: 'card', index: 12, name: 'City Stroll', deck: 'tide' },
+    property(13, 'Sakiet Sidi Youcef', 'cedar', 160, [13, 64, 180, 460, 640, 800]),
+    property(14, 'Djebel El Ouahch', 'cedar', 170, [14, 68, 190, 485, 665, 835]),
+    utility(15, 'Cable Car', 160),
+    property(16, 'Souika', 'medina', 190, [16, 76, 215, 545, 735, 915]),
+    property(17, 'Rahbet Essouf', 'medina', 200, [17, 80, 230, 570, 760, 945]),
+    transit(18, 'El Kantara Bridge', 180),
+    property(19, 'The Casbah', 'medina', 210, [18, 85, 240, 595, 785, 975]),
+    { kind: 'jackpot', index: 20, name: 'Ahmed Bey Palace' },
+
+    // Top side, left to right
+    property(21, 'Daksi', 'towers', 230, [20, 96, 275, 675, 865, 1055]),
+    property(22, '5 Juillet', 'towers', 240, [21, 101, 290, 700, 890, 1085]),
+    { kind: 'card', index: 23, name: 'Market Day', deck: 'town' },
+    property(24, 'Boussouf', 'towers', 250, [22, 106, 305, 725, 915, 1115]),
+    utility(25, 'Tramway', 160),
+    property(26, 'Larbi Ben M’hidi Street', 'centre', 270, [24, 118, 340, 785, 965, 1165]),
+    transit(27, 'Sidi Rached Bridge', 180),
+    property(28, 'Saint-Jean', 'centre', 280, [25, 123, 360, 815, 995, 1195]),
+    property(29, 'Coudiat', 'centre', 300, [27, 135, 395, 885, 1070, 1270]),
+    { kind: 'goToLockup', index: 30, name: 'Thick Fog' },
+
+    // Right side, going down
+    property(31, 'El Mansourah', 'copper', 310, [28, 142, 415, 925, 1115, 1315]),
+    property(32, 'Filali', 'copper', 330, [31, 156, 455, 985, 1185, 1385]),
+    { kind: 'card', index: 33, name: 'City Stroll', deck: 'tide' },
+    property(34, 'Belle Vue', 'copper', 350, [34, 169, 490, 1050, 1255, 1465]),
+    { kind: 'card', index: 35, name: 'Market Day', deck: 'town' },
+    transit(36, 'Sidi M’Cid Bridge', 180),
+    { kind: 'tax', index: 37, name: 'Velvet Gandoura', amount: 140 },
+    property(38, 'Sidi Mabrouk', 'gardens', 390, [40, 195, 555, 1185, 1395, 1630]),
+    property(39, 'Zouaghi', 'gardens', 450, [52, 231, 665, 1465, 1750, 2075]),
+  ],
+  deckNames: { tide: 'City Stroll', town: 'Market Day' },
+  cards: {
+    tide: [
+      { id: 'walk-square', title: 'Meet me at La Brèche', text: 'Everyone always meets there. Go to {tile} and collect your salary.', effect: { type: 'moveTo', tileIndex: 0 } },
+      { id: 'walk-zouaghi', title: 'Friday drive', text: 'Windows down, music up. Go to {tile}.', effect: { type: 'moveTo', tileIndex: 39 } },
+      { id: 'walk-coudiat', title: 'A coffee uphill', text: 'Your friends picked the café. Go to {tile}.', effect: { type: 'moveTo', tileIndex: 29 } },
+      { id: 'walk-souf', title: 'Errand in the old city', text: 'Take the stairs, then more stairs. Go to {tile}.', effect: { type: 'moveTo', tileIndex: 17 } },
+      { id: 'walk-palace', title: 'A guided tour', text: 'The guide knows every painted wall. Go to {tile}.', effect: { type: 'moveTo', tileIndex: 20 } },
+      { id: 'walk-photo', title: 'One more photo', text: 'The view is better from the next bridge. If someone owns it, pay double.', effect: { type: 'nearestTransit', rentMultiplier: 2 } },
+      { id: 'walk-wind', title: 'Hold the railing', text: 'The wind walks you to the next bridge. If someone owns it, pay double.', effect: { type: 'nearestTransit', rentMultiplier: 2 } },
+      { id: 'walk-stairs', title: 'Wrong staircase', text: 'They all look alike. Go back {steps} spaces.', effect: { type: 'moveBy', steps: -3 } },
+      { id: 'walk-shortcut', title: 'Your uncle’s shortcut', text: 'For once, it works. Go forward {steps} spaces.', effect: { type: 'moveBy', steps: 4 } },
+      { id: 'walk-gorge', title: 'You followed a cat', text: 'It knew the way down, not the way up. Go straight to the Rhumel Gorge.', effect: { type: 'goToLockup' } },
+      { id: 'walk-pass', title: 'A rope and a good friend', text: 'Keep this release pass. Use it to leave the gorge, or trade it.', effect: { type: 'releasePass' } },
+      { id: 'walk-guide', title: 'Guide for the day', text: 'You told the bridge story five times. Collect {amount}.', effect: { type: 'money', amount: 130 } },
+      { id: 'walk-storks', title: 'Stork on the roof', text: 'Your photo of the nest wins a prize. Collect {amount}.', effect: { type: 'money', amount: 60 } },
+      { id: 'walk-shoes', title: 'New soles', text: 'This city eats shoes. Pay {amount}.', effect: { type: 'money', amount: -60 } },
+      { id: 'walk-paint', title: 'Spring painting', text: 'Every shutter needs a coat. Pay {perHouse} per house and {perHotel} per hotel.', effect: { type: 'repairs', perHouse: 25, perHotel: 105 } },
+      { id: 'walk-tea', title: 'Mint tea for the table', text: 'You reached for the bill first. Pay every player {amount}.', effect: { type: 'everyPlayer', amount: -20 } },
+    ],
+    town: [
+      { id: 'souk-tray', title: 'Copper tray, sold', text: 'Three days of hammering paid off. Collect {amount}.', effect: { type: 'money', amount: 150 } },
+      { id: 'souk-jouzia', title: 'Your djouzia is famous', text: 'Honey, walnuts and a long queue. Collect {amount}.', effect: { type: 'money', amount: 100 } },
+      { id: 'souk-rosewater', title: 'Rose water season', text: 'The whole house smells of it. Collect {amount}.', effect: { type: 'money', amount: 80 } },
+      { id: 'souk-malouf', title: 'Malouf evening', text: 'You kept the rhythm, more or less. Collect {amount}.', effect: { type: 'money', amount: 50 } },
+      { id: 'souk-pocket', title: 'Winter coat, spring surprise', text: 'There was a note in the pocket. Collect {amount}.', effect: { type: 'money', amount: 20 } },
+      { id: 'souk-wedding', title: 'Wedding in the family', text: 'Everyone slips you an envelope. Collect {amount} from every player.', effect: { type: 'everyPlayer', amount: 25 } },
+      { id: 'souk-trida', title: 'Trida for twelve', text: 'They asked for seconds, so they chip in. Collect {amount} from every player.', effect: { type: 'everyPlayer', amount: 40 } },
+      { id: 'souk-neighbours', title: 'Neighbours help out', text: 'The whole street chips in. Whoever has the least cash collects {amount}.', effect: { type: 'poorest', amount: 100 } },
+      { id: 'souk-haggle', title: 'You forgot to haggle', text: 'The seller looked almost disappointed. Pay {amount}.', effect: { type: 'money', amount: -50 } },
+      { id: 'souk-velvet', title: 'Gold thread runs out', text: 'The embroidery needs one more spool. Pay {amount}.', effect: { type: 'money', amount: -120 } },
+      { id: 'souk-pot', title: 'A dent in the coffee pot', text: 'The coppersmith sighs, then smiles. Pay {amount}.', effect: { type: 'money', amount: -90 } },
+      { id: 'souk-ticket', title: 'Tram ticket, wrong pocket', text: 'It turned up one stop too late. Pay {amount}.', effect: { type: 'money', amount: -20 } },
+      { id: 'souk-tiles', title: 'Roof tiles by donkey', text: 'The lanes are narrow and the donkey is slow. Pay {perHouse} per house and {perHotel} per hotel.', effect: { type: 'repairs', perHouse: 40, perHotel: 120 } },
+      { id: 'souk-fog', title: 'Fog over the market', text: 'You turned left at the wrong lamp. Go straight to the Rhumel Gorge.', effect: { type: 'goToLockup' } },
+      { id: 'souk-pass', title: 'A favour from the climbing club', text: 'Keep this release pass. Use it to leave the gorge, or trade it.', effect: { type: 'releasePass' } },
+      { id: 'souk-lunch', title: 'Lunch at a cousin’s', text: 'Bring dessert and an appetite. Go to {tile}.', effect: { type: 'moveTo', tileIndex: 8 } },
+    ],
+  },
+};

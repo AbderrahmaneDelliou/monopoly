@@ -1,0 +1,30 @@
+import type { EditionCatalog } from '../types.ts';
+
+/** Texts that name places in Constantine. French and Arabic have the same keys. */
+export const enBridgesText: EditionCatalog['text'] = {
+  notLockedUp: 'You are not in the Rhumel Gorge',
+  logLockupDoubles: '{player} went down into the gorge after rolling three doubles',
+  logLockupWatch: 'The fog leads {player} down into the Rhumel Gorge',
+  logLockupCard: 'A card sends {player} down into the Rhumel Gorge',
+  logNoRentLockup: '{player} landed on {tile}. {other} is down in the gorge, so there is no rent',
+  ruleNoRent: 'No rent while in the gorge',
+  ruleNoRentDetail: 'Players stuck in the Rhumel Gorge collect no rent',
+  logFreeDouble: '{player} rolled a double and climbed out of the gorge',
+  logFreePass: '{player} used a release pass',
+  logWin: '{player} owns the city of bridges and wins the game',
+  reasonRelease: 'a way out of the gorge',
+  ruleJackpot: 'Ahmed Bey Palace jackpot',
+  waitLockup: 'In the Rhumel Gorge',
+  aboutSquare: 'Look at the painted walls for a while. Nothing happens here.',
+  aboutWatch: 'Go straight down to the Rhumel Gorge. You do not collect your salary on the way.',
+  aboutTide: 'Draw a card. City Strolls tend to move you around the board.',
+  aboutTown: 'Draw a card. Market Days tend to move your money.',
+  youWin: 'You own the city of bridges',
+  playerWins: '{player} owns the city of bridges',
+  rulesTurnDouble: 'After a double you roll again. Three doubles in a row send you down to the Rhumel Gorge.',
+  rulesLockup: 'The Rhumel Gorge',
+  transitLines: 'Bridges',
+  transitLine: 'Bridge',
+  linesOwned: { one: '{count} bridge owned', other: '{count} bridges owned' },
+  rulesRentTransit: 'Bridges cost {one}, {two}, {three} or {four}, depending on whether their owner has one, two, three or four.',
+};

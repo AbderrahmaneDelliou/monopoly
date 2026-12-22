@@ -328,14 +328,16 @@ describe('rooms over the network', () => {
     const counted = new Promise<RoomState>((resolve) =>
       guest.on('room:state', (room) => room.players.some(({ losses }) => losses === 1) && resolve(room)),
     );
-    const after = new Promise<PublicGameState>((resolve) => host.once('game:state', resolve));
+    const after = new Promise<PublicGameState>((resolve) =>
+      // The state of the start may still be on its way.
+      host.on('game:state', (game) => game.log.some(({ message }) => message.key === 'logRemoved') && resolve(game)),
+    );
     await must(host, 'room:kick', guestSeat.playerId);
     expect(await told).toEqual({ key: 'closedRemoved' });
     await counted;
     const game = await after;
     expect(game).toMatchObject({ status: 'active', winnerId: null });
-    expect(game.players[1]!.bankrupt).toBe(true);
-    expect(game.log.some(({ message }) => message.key === 'logRemoved')).toBe(true);
+    expect(game.players.find(({ id }) => id === guestSeat.playerId)!.bankrupt).toBe(true);
 
     expect(await send(guest, 'game:action', { type: 'roll' })).toMatchObject({ error: { key: 'notInRoom' } });
     const resume = { code, sessionToken: guestSeat.sessionToken, takeover: true };

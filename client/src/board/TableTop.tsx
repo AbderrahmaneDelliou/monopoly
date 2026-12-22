@@ -7,6 +7,7 @@ export const EDITION_NAME: Record<EditionId, TextKey> = {
   harbour: 'editionHarbour',
   city: 'editionCity',
   valley: 'editionValley',
+  bridges: 'editionBridges',
 };
 
 const DECKS: { deck: DeckId; className: string }[] = [

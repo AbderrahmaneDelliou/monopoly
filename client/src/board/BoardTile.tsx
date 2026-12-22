@@ -120,6 +120,7 @@ export const BoardTile = memo(function BoardTile({ tile, edition, property, owne
           />
           <span className={`flex min-w-0 items-center gap-[0.5cqmin] ${isSideways ? 'flex-col @2xl:flex-1' : side === 'top' ? 'flex-col-reverse' : 'flex-col'}`}>
             <span
+              dir="auto"
               className={`hidden max-w-full leading-[1.05] font-bold tracking-[-0.01em] @2xl:block ${hasLongWord ? 'wrap-anywhere hyphens-auto' : ''} ${hasLongWord && !isSideways ? 'text-[max(9.5px,1.4cqmin)]' : 'text-[max(10px,1.6cqmin)]'}`}
             >
               {t.tile(tile.index)}

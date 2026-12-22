@@ -90,6 +90,33 @@
   --color-window-lit: #ffe2a0;
 }
 
+/* Cirta, the Constantine edition: a wine red velvet table under a board the colour of rosy stone. */
+[data-edition='bridges'],
+[data-edition='bridges'] :is(dialog, .on-table) {
+  --color-board: #f0dfd6;
+  --color-tile: var(--color-board);
+  --color-tile-line: #a08478;
+  --tile-gap: 1px;
+  --tile-round: 0;
+  --color-night: #1f1218;
+  --color-felt: #4a2030;
+  --color-felt-light: #672f42;
+  --color-paper: #fdf8f4;
+  --color-ink: #33202a;
+  --color-mist: #d6b4b2;
+  --color-lamp: #f2b285;
+  --color-lamp-bright: #ffcba6;
+  --color-lamp-deep: #a85b2c;
+  --color-alarm: #ff9c9c;
+  --color-glass: rgb(58 26 38 / 0.92);
+  --color-well: rgb(0 0 0 / 0.25);
+  --color-control: rgb(255 255 255 / 0.12);
+  --color-control-hover: rgb(255 255 255 / 0.2);
+  --color-scenery: #38182a;
+  --color-window: #6d3a4e;
+  --color-window-lit: #ffd99a;
+}
+
 /* The open middle and the corners, where text is dark on light. Each light edition names its own shades. */
 [data-edition='city'] {
   --board-text: #1b2836;
@@ -109,7 +136,16 @@
   --board-shade: #58648a;
   --board-window-lit: #ffd98a;
 }
-:is([data-edition='city'], [data-edition='valley']) .board-light {
+[data-edition='bridges'] {
+  --board-text: #33202a;
+  --board-mist: #74565a;
+  --board-lamp: #94451c;
+  --board-lamp-bright: #a95527;
+  --board-lamp-deep: #652c10;
+  --board-shade: #8a4a52;
+  --board-window-lit: #ffd07a;
+}
+:is([data-edition='city'], [data-edition='valley'], [data-edition='bridges']) .board-light {
   --color-felt: var(--color-board);
   --color-felt-light: var(--color-board);
   --color-paper: var(--board-text);

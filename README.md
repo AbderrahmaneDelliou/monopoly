@@ -9,6 +9,7 @@ The host picks an edition in the waiting room:
 - **Lanternport**, a lamplit harbour town on a dark table.
 - **Brassgate**, a big city on a light, traditional-looking tabletop board.
 - **Pinewhistle**, a snowy mountain valley with calm, matching icons and stars instead of houses.
+- **Cirta**, Constantine in Algeria, the city of bridges: real neighbourhoods and bridges, with matching icons and stars.
 
 All are original. Their names, places, prices, boards, cards and art are their own. The rules are the same.
 

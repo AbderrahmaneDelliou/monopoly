@@ -143,7 +143,62 @@ function Valley() {
   );
 }
 
-const TOWNS: Record<EditionId, () => ReactNode> = { harbour: Harbour, city: City, valley: Valley };
+/** Left edge, width and height of the houses on both sides of the gorge. */
+const CLIFF_HOUSES: [left: number, width: number, height: number][] = [
+  [0, 44, 40], [40, 36, 62], [74, 48, 34], [118, 34, 54], [150, 46, 38],
+  [682, 42, 44], [720, 36, 66], [754, 50, 36], [800, 34, 58], [832, 48, 42],
+];
+/** Where the cliffs end on top, and the bridge between them. */
+const CLIFF = 112;
+const GATES = [252, 612];
+
+/** The hanging cable between the two gates, at x. */
+const cable = (x: number) => 88 - 72 * ((x - 432) / 180) ** 2;
+const HANGERS = Array.from({ length: 13 }, (_, i) => 288 + i * 24);
+
+function Bridges() {
+  return (
+    <>
+      <circle cx={432} cy={52} r={26} className="fill-window-lit" opacity={0.85} />
+      <path d="M150 240c60-70 130-86 200-74s120-40 190-14 130 40 190 88z" className="fill-scenery" opacity={0.4} />
+      {CLIFF_HOUSES.map(([left, width, height], i) => (
+        <g key={left}>
+          <rect x={left} y={CLIFF - height} width={width} height={height + 8} className="fill-scenery" opacity={i % 2 ? 1 : 0.75} />
+          {[0, 1, 2, 3].map((n) => (
+            <rect
+              key={n}
+              x={left + width / 2 - 11 + (n % 2) * 14}
+              y={CLIFF - height + 8 + Math.floor(n / 2) * 15}
+              width={8}
+              height={9}
+              className={isLit(i, n, 1) || isLit(i, n, 2) ? 'fill-window-lit' : 'fill-window'}
+            />
+          ))}
+        </g>
+      ))}
+      {/* The two cliffs, with the river far below. */}
+      <path d={`M0 ${CLIFF}h286l-8 26 14 22-10 30 22 50H0zM880 ${CLIFF}H578l10 24-16 26 12 28-24 50h320z`} className="fill-pine" />
+      <path d="M300 228h266l8 12H292z" className="fill-water" />
+      <path d="M330 234h40M420 234h70M520 234h24" className="stroke-window-lit" strokeWidth={2.5} strokeLinecap="round" opacity={0.4} />
+      {/* The suspension bridge. */}
+      <g className="stroke-pine" fill="none">
+        <path d={`M176 ${CLIFF}L${GATES[0]} 16Q432 160 ${GATES[1]} 16L688 ${CLIFF}`} strokeWidth={4} />
+        <path d={HANGERS.map((x) => `M${x} ${cable(x)}V${CLIFF}`).join('')} strokeWidth={2} />
+      </g>
+      <rect x={176} y={CLIFF - 3} width={512} height={9} className="fill-pine" />
+      {GATES.map((x) => (
+        <path
+          key={x}
+          d={`M${x - 17} 12h34v${CLIFF}h-34zM${x - 7} ${CLIFF - 3}V52a7 9 0 0 1 14 0v${CLIFF - 55}z`}
+          fillRule="evenodd"
+          className="fill-pine"
+        />
+      ))}
+    </>
+  );
+}
+
+const TOWNS: Record<EditionId, () => ReactNode> = { harbour: Harbour, city: City, valley: Valley, bridges: Bridges };
 
 /** The edition's town along the bottom of whatever holds it. Its colours are in `index.css`. */
 export function Scene({ edition, className = '' }: { edition: EditionId; className?: string }) {

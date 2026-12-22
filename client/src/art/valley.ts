@@ -2,7 +2,7 @@
  * One silhouette for every place in Pinewhistle, by board index. Each district has a single drawing:
  * its first land shows one of it, the next two, the last three. That keeps the board calm.
  */
-import { o, r, type Shape } from './shapes.ts';
+import { group, o, r, type Shape } from './shapes.ts';
 
 /** Drawings of a district stand on the ground at 0,0 and are about 40 high. */
 const TOADSTOOL: Shape[] = [
@@ -41,18 +41,6 @@ const FULL_MOON: Shape[] = [
   ['fill', o(0, -20, 18)],
   ['cut', o(-6, -26, 3.6) + o(6, -15, 4.6) + o(-5, -11, 2.2) + o(7, -29, 2)],
 ];
-
-/** Where one, two or three of the same thing stand: middle, ground and size of each. */
-const GROUPS: Record<1 | 2 | 3, [x: number, y: number, scale: number][]> = {
-  1: [[32, 42, 1]],
-  2: [[17, 42, 0.8], [47, 42, 0.8]],
-  3: [[11, 42, 0.56], [32, 42, 0.56], [53, 42, 0.56]],
-};
-
-const group = (drawing: Shape[], count: 1 | 2 | 3): Shape[] =>
-  GROUPS[count].flatMap(([x, y, scale]) =>
-    drawing.map(([ink, path, line]): Shape => [ink, path, line, `translate(${x} ${y}) scale(${scale})`]),
-  );
 
 const TRAIL_SIGN: Shape[] = [
   ['fill', `${r(30, 2, 4, 40)}M12 5h33l8 6-8 6H12zM52 21H19l-8 6 8 6h33z`],

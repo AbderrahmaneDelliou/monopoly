@@ -114,10 +114,11 @@ To add one: its id and districts in `types.ts`, a file in `editions/`, its words
 pictures in `client/src/art/<id>.ts` and `Scene.tsx`, its colours in `client/src/index.css` (`[data-edition]`), and its
 name in the waiting room's picker. Types and tests point at whatever is missing.
 
-Harbour is Lanternport, city is Brassgate, valley is Pinewhistle. In the valley each district has one drawing, shown once, twice
+Harbour is Lanternport, city is Brassgate, valley is Pinewhistle, bridges is Cirta (Constantine, Algeria; its places are real,
+so no text may call one poor or dangerous). In the valley and bridges editions each district has one drawing, shown once, twice
 or three times, and buildings show as stars (`hasStars`), five for a hotel.
 
-`.board-light` marks the parts of the board that are light in the city and valley editions, and `.on-table` puts the
+`.board-light` marks the parts of the board that are light in the city, valley and bridges editions, and `.on-table` puts the
 normal colours back for cards lying on it.
 
 ## Releases

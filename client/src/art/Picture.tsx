@@ -1,5 +1,6 @@
 import { EDITIONS, type DeckId, type EditionId } from '@lanternport/shared';
 import { useId } from 'react';
+import { BRIDGES_PICTURES } from './bridges.ts';
 import { CITY_PICTURES } from './city.ts';
 import { HARBOUR_PICTURES } from './harbour.ts';
 import { VALLEY_PICTURES } from './valley.ts';
@@ -9,6 +10,7 @@ const PICTURES: Record<EditionId, Record<number, readonly Shape[]>> = {
   harbour: HARBOUR_PICTURES,
   city: CITY_PICTURES,
   valley: VALLEY_PICTURES,
+  bridges: BRIDGES_PICTURES,
 };
 
 interface Props {

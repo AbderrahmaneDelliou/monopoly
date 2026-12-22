@@ -1,10 +1,11 @@
 import { BOARD_SIZE, EDITIONS } from '@lanternport/shared';
 import { describe, expect, it } from 'vitest';
+import { BRIDGES_PICTURES } from '../src/art/bridges.ts';
 import { CITY_PICTURES } from '../src/art/city.ts';
 import { HARBOUR_PICTURES } from '../src/art/harbour.ts';
 import { VALLEY_PICTURES } from '../src/art/valley.ts';
 
-const PICTURES = { harbour: HARBOUR_PICTURES, city: CITY_PICTURES, valley: VALLEY_PICTURES };
+const PICTURES = { harbour: HARBOUR_PICTURES, city: CITY_PICTURES, valley: VALLEY_PICTURES, bridges: BRIDGES_PICTURES };
 
 describe.each(Object.values(EDITIONS))('pictures of $id', ({ id, board }) => {
   it('has one for every tile', () => {

@@ -1,5 +1,6 @@
 /** Wording avoids gendered forms where it speaks about a player. */
 import { frCity } from './city/fr.ts';
+import { frBridges } from './bridges/fr.ts';
 import { frValley } from './valley/fr.ts';
 import type { Catalog } from './types.ts';
 
@@ -182,6 +183,7 @@ export const fr: Catalog = {
     editionHarbour: 'Lanternport',
     editionCity: 'Brassgate',
     editionValley: 'Pinewhistle',
+    editionBridges: 'Cirta',
     houseRules: 'Règles maison',
     chosenByHost: 'choisies par l’hôte',
     startingCash: 'Argent de départ',
@@ -512,6 +514,7 @@ export const fr: Catalog = {
     },
     city: frCity,
     valley: frValley,
+    bridges: frBridges,
   },
   tokens: {
     lantern: 'lanterne',

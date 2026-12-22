@@ -11,7 +11,7 @@ import type { Message } from './i18n/types.ts';
 // Board
 // ---------------------------------------------------------------------------
 
-export type EditionId = 'harbour' | 'city' | 'valley';
+export type EditionId = 'harbour' | 'city' | 'valley' | 'bridges';
 
 export type DistrictId =
   | 'kilnside'
@@ -37,7 +37,15 @@ export type DistrictId =
   | 'pines'
   | 'swallows'
   | 'crags'
-  | 'moonrise';
+  | 'moonrise'
+  | 'river'
+  | 'blossom'
+  | 'cedar'
+  | 'medina'
+  | 'towers'
+  | 'centre'
+  | 'copper'
+  | 'gardens';
 
 export interface District {
   id: DistrictId;

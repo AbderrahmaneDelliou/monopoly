@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { Hotel, House } from './Building.tsx';
 
 /** How an edition shows what has been built: small buildings, or one star per step up to five. */
-const HAS_STARS: Record<EditionId, boolean> = { harbour: false, city: false, valley: true };
+const HAS_STARS: Record<EditionId, boolean> = { harbour: false, city: false, valley: true, bridges: true };
 
 export const hasStars = (edition: EditionId) => HAS_STARS[edition];
 
@@ -36,7 +36,7 @@ export function BoardLevel({ edition, buildings }: Props) {
       <>
         <span className="contents @max-2xl:hidden">
           {Array.from({ length: buildings }, (_, i) => (
-            <Pop key={i}><Star className="size-[max(8px,1.75cqmin)]" /></Pop>
+            <Pop key={i}><Star className="size-[max(8px,1.5cqmin)]" /></Pop>
           ))}
         </span>
         {/* Five stars do not fit on a phone's narrow strip. */}

@@ -205,7 +205,7 @@ function EditionPicker({ selected, disabled }: { selected: EditionId; disabled: 
   return (
     <fieldset disabled={disabled} className="mt-3">
       <legend className="mb-1.5 font-semibold">{t('edition')}</legend>
-      <div className="grid gap-2 grid-cols-3">
+      <div className="grid grid-cols-2 gap-2">
         {EDITION_IDS.map((id) => (
           <button
             key={id}

@@ -19,3 +19,19 @@ export const o = (x: number, y: number, radius: number): string =>
 /** A rectangle. */
 export const r = (x: number, y: number, width: number, height: number): string =>
   `M${x} ${y}h${width}v${height}h${-width}z`;
+
+/** Where one, two or three of the same thing stand: middle, ground and size of each. */
+const GROUPS: Record<1 | 2 | 3, [x: number, y: number, scale: number][]> = {
+  1: [[32, 42, 1]],
+  2: [[17, 42, 0.8], [47, 42, 0.8]],
+  3: [[11, 42, 0.56], [32, 42, 0.56], [53, 42, 0.56]],
+};
+
+/**
+ * A district with one drawing for all its lands: its first land shows one of it, the next two, the last three.
+ * The drawing stands on the ground at 0,0 and is about 40 high.
+ */
+export const group = (drawing: Shape[], count: 1 | 2 | 3): Shape[] =>
+  GROUPS[count].flatMap(([x, y, scale]) =>
+    drawing.map(([ink, path, line]): Shape => [ink, path, line, `translate(${x} ${y}) scale(${scale})`]),
+  );

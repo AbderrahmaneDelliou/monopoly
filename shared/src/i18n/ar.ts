@@ -1,5 +1,6 @@
 /** Actions use verbal nouns ("شراء", not "اشترِ"), which address everyone the same way. */
 import { arCity } from './city/ar.ts';
+import { arBridges } from './bridges/ar.ts';
 import { arValley } from './valley/ar.ts';
 import type { Catalog } from './types.ts';
 
@@ -182,6 +183,7 @@ export const ar: Catalog = {
     editionHarbour: 'Lanternport',
     editionCity: 'Brassgate',
     editionValley: 'Pinewhistle',
+    editionBridges: 'سيرتا',
     houseRules: 'قواعد اللعب',
     chosenByHost: 'من اختيار المضيف',
     startingCash: 'المال عند البداية',
@@ -545,6 +547,7 @@ export const ar: Catalog = {
     },
     city: arCity,
     valley: arValley,
+    bridges: arBridges,
   },
   tokens: {
     lantern: 'فانوس',

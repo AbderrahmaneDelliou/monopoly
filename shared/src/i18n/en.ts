@@ -1,6 +1,7 @@
 /** English is the base language: the other catalogues must have exactly these keys. */
 import { EDITIONS, type Edition } from '../editions/index.ts';
 import { enCityText } from './city/en.ts';
+import { enBridgesText } from './bridges/en.ts';
 import { enValleyText } from './valley/en.ts';
 import type { Catalog, EditionCatalog, Entry } from './types.ts';
 
@@ -187,6 +188,7 @@ export const enText = {
   editionHarbour: 'Lanternport',
   editionCity: 'Brassgate',
   editionValley: 'Pinewhistle',
+  editionBridges: 'Cirta',
   houseRules: 'House rules',
   chosenByHost: 'chosen by the host',
   startingCash: 'Starting cash',
@@ -450,6 +452,7 @@ export const en: Catalog = {
     harbour: words(EDITIONS.harbour),
     city: { ...words(EDITIONS.city), text: enCityText },
     valley: { ...words(EDITIONS.valley), text: enValleyText },
+    bridges: { ...words(EDITIONS.bridges), text: enBridgesText },
   },
   tokens: {
     lantern: 'lantern',

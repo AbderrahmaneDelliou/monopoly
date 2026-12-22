@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.onrender.lanternport",
+      "sha256_cert_fingerprints": ["97:AE:C8:A9:C9:77:24:F6:41:90:91:28:0A:5A:A7:F9:29:0F:1F:2A:47:DA:B2:B7:A3:34:FB:C6:C6:98:CD:A6"]
+    }
+  }
+]

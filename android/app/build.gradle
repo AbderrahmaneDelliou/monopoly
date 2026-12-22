@@ -1,0 +1,51 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The key and its passwords stay outside this public repository. See ../README.md.
+def signingPath = providers.environmentVariable('LANTERNPORT_SIGNING').getOrNull()
+def signing = new Properties()
+if (signingPath) file(signingPath).withInputStream { signing.load(it) }
+
+android {
+    namespace 'com.onrender.lanternport'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.onrender.lanternport'
+        minSdk 26
+        targetSdk 36
+        // Raise both for every APK that you hand out, or phones refuse the update.
+        versionCode 1
+        versionName '1.0.0'
+        // Another server for testing: ./gradlew assembleDebug -PserverUrl=http://localhost:3001
+        buildConfigField 'String', 'SERVER_URL', "\"${providers.gradleProperty('serverUrl').getOrElse('https://lanternport.onrender.com')}\""
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    signingConfigs {
+        release {
+            if (signingPath) {
+                storeFile new File(file(signingPath).parentFile, signing.getProperty('storeFile'))
+                storePassword signing.getProperty('storePassword')
+                keyAlias signing.getProperty('keyAlias')
+                keyPassword signing.getProperty('keyPassword')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            // Without the key the APK comes out unsigned, and phones do not install it.
+            signingConfig signingPath ? signingConfigs.release : null
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- client/public/lantern.svg, drawn small enough for the round part of every launcher icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="54"
+    android:viewportHeight="54">
+    <group android:translateX="11" android:translateY="12.5">
+        <path
+            android:pathData="M12,8a4,4 0,0 1,8 0"
+            android:strokeWidth="2"
+            android:strokeColor="@color/lamp" />
+        <path
+            android:fillColor="@color/lamp"
+            android:fillType="evenOdd"
+            android:pathData="M10,10h12l-2,14h-8zM16,13c2.5,3 2.5,6 0,7.5c-2.5,-1.5 -2.5,-4.5 0,-7.5z" />
+    </group>
+</vector>

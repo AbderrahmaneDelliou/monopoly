@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connecting">جارٍ الاتصال</string>
+    <string name="waking">الخادم يستيقظ الآن. قد يستغرق ذلك دقيقة.</string>
+    <string name="offline">تعذّر الوصول إلى اللعبة. تحقق من اتصالك بالإنترنت. ستُعاد المحاولة تلقائيًا.</string>
+    <string name="retry">إعادة المحاولة</string>
+    <string name="old_webview">إصدار Android System WebView على هذا الهاتف قديم ولا يعرض اللعبة جيدًا. حدّثه من متجر Play.</string>
+    <string name="log_not_saved">تعذّر حفظ الملف</string>
+</resources>

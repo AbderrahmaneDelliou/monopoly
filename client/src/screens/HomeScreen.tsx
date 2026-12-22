@@ -8,7 +8,7 @@ import {
 import { Eye } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { createRoom, invitedCode, joinRoom, resumeSeat, toast, watchRoom } from '../lib/client.ts';
-import { forgetSeat, saveProfile, savedProfile, savedSeats, type SavedSeat } from '../lib/session.ts';
+import { saveProfile, savedProfile, savedSeats, type SavedSeat } from '../lib/session.ts';
 import { Scene } from '../art/Scene.tsx';
 import { RulesButton } from '../panels/RulesModal.tsx';
 import { Button } from '../ui/Button.tsx';
@@ -51,7 +51,6 @@ export function HomeScreen() {
       const result = await resumeSeat(seat, false);
       if (result.ok) return;
       toast(result.error, 'error');
-      forgetSeat(seat.sessionToken);
       setSeats(savedSeats());
     });
 

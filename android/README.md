@@ -21,7 +21,7 @@ Needs JDK 17 or newer and the Android SDK (`ANDROID_HOME`).
 | Command | What it does |
 | --- | --- |
 | `./gradlew assembleRelease lintRelease` | The APK to hand out, in `app/build/outputs/apk/release` |
-| `./gradlew assembleDebug -PserverUrl=http://localhost:3001` | A test build for your own server. Run `adb reverse tcp:3001 tcp:3001` too |
+| `./gradlew assembleDebug -PserverUrl=http://localhost:3001` | A test build for your own server, which installs next to the real app. Run `adb reverse tcp:3001 tcp:3001` too |
 
 For every APK that you hand out, raise `versionCode` and `versionName` in `app/build.gradle`.
 

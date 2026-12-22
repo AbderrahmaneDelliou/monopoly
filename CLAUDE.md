@@ -130,7 +130,7 @@ file). The app shows it. Name the version in the commit message.
 
 The Android app shows the live site, so a push reaches it by itself. It needs a new APK only when `android/` changes. Its
 signing key is never in this repository. `client/public/.well-known/assetlinks.json` lets invite links open it. The app also
-relies on the `lanternport:tab-seat` and `lanternport:tab-watch` keys, on `<dialog>` for its Back button and on `?room=`.
+relies on `<dialog>` for its Back button and on `?room=`, and the site knows it by `LanternportApp/` in the user agent.
 
 ## Speed
 

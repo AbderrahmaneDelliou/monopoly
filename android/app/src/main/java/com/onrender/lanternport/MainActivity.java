@@ -14,6 +14,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
@@ -43,6 +44,7 @@ public final class MainActivity extends Activity {
     /** The free server sleeps when nobody plays. A slow first answer usually means that. */
     private static final long WAKING_NOTICE_MS = 4000;
     private static final long RETRY_MS = 5000;
+    private static final long CRASH_AGAIN_MS = 30_000;
     /** The oldest browser engine that knows the styles of the site. */
     private static final int MIN_WEBVIEW = 111;
 
@@ -58,6 +60,7 @@ public final class MainActivity extends Activity {
     private Button coverButton;
     private boolean failed;
     private String wantedUrl;
+    private long crashedAt;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -80,22 +83,9 @@ public final class MainActivity extends Activity {
         super.onNewIntent(intent);
         String invited = roomIn(intent.getData());
         if (invited == null || invited.equals(roomIn(currentUri()))) return;
-        // The page returns to the seat of its tab first. This player just asked for another room. The old
-        // seat stays in the list on the home screen. The names of the keys are in client/src/lib/session.ts.
-        web.evaluateJavascript(
-                "sessionStorage.removeItem('lanternport:tab-seat'); sessionStorage.removeItem('lanternport:tab-watch')",
-                done -> load(invited));
-    }
-
-    @Override
-    protected void onPause() {
-        super.onPause();
-        if (failed) return;
-        String room = roomIn(currentUri());
-        SharedPreferences.Editor saved = getPreferences(MODE_PRIVATE).edit();
-        if (room == null) saved.remove(ROOM);
-        else saved.putString(ROOM, room).putLong(ROOM_SAVED_AT, System.currentTimeMillis());
-        saved.apply();
+        // Like a new tab, because a page that has a seat would go back to it. The old seat stays in the list on the home screen.
+        replaceWeb();
+        load(invited);
     }
 
     @Override
@@ -141,6 +131,13 @@ public final class MainActivity extends Activity {
         return url == null ? null : Uri.parse(url);
     }
 
+    private void saveRoom(String room) {
+        SharedPreferences.Editor saved = getPreferences(MODE_PRIVATE).edit();
+        if (room == null) saved.remove(ROOM);
+        else saved.putString(ROOM, room).putLong(ROOM_SAVED_AT, System.currentTimeMillis());
+        saved.apply();
+    }
+
     private String savedRoom() {
         SharedPreferences saved = getPreferences(MODE_PRIVATE);
         boolean recent = System.currentTimeMillis() - saved.getLong(ROOM_SAVED_AT, 0) < ROOM_KEPT_MS;
@@ -148,8 +145,12 @@ public final class MainActivity extends Activity {
     }
 
     private void load(String room) {
-        wantedUrl = SERVER + "/" + (room == null ? "" : "?room=" + room);
+        wantedUrl = urlOf(room);
         retry();
+    }
+
+    private static String urlOf(String room) {
+        return SERVER + "/" + (room == null ? "" : "?room=" + room);
     }
 
     private void retry() {
@@ -192,6 +193,12 @@ public final class MainActivity extends Activity {
         web.addJavascriptInterface(bridge, PageBridge.NAME);
         web.setWebViewClient(new Client());
         root.addView(web, 0, new FrameLayout.LayoutParams(-1, -1));
+    }
+
+    private void replaceWeb() {
+        root.removeView(web);
+        web.destroy();
+        addWeb();
     }
 
     private void addCover() {
@@ -281,7 +288,11 @@ public final class MainActivity extends Activity {
         @Override
         public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
             // Turns of other players can take longer than the screen stays on.
-            view.setKeepScreenOn(roomIn(Uri.parse(url)) != null);
+            String room = roomIn(Uri.parse(url));
+            view.setKeepScreenOn(room != null);
+            // Android may end the app at any time without a word, so save it now.
+            saveRoom(room);
+            wantedUrl = urlOf(room);
         }
 
         @Override
@@ -297,7 +308,14 @@ public final class MainActivity extends Activity {
         /** Android ends the page when memory is short. The app itself can go on with a new one. */
         @Override
         public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
-            recreate();
+            if (view != web) return true;
+            replaceWeb();
+            long now = SystemClock.elapsedRealtime();
+            boolean again = crashedAt != 0 && now - crashedAt < CRASH_AGAIN_MS;
+            crashedAt = now;
+            // An engine that keeps crashing must not keep the phone busy.
+            if (again) tryAgainSoon(R.string.connecting);
+            else retry();
             return true;
         }
 

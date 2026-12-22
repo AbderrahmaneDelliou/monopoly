@@ -13,10 +13,11 @@ import { KeyRound, Lock, WifiOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ChipLevel } from '../art/Level.tsx';
 import { tileColor } from '../board/tiles.ts';
-import { clientStore, kickPlayer } from '../lib/client.ts';
+import { clientStore } from '../lib/client.ts';
 import { spotlight, useSpotlit } from '../lib/spotlight.ts';
 import { useStore } from '../lib/store.ts';
 import { EMOTE_CHAR, PLAYER_HEX } from '../ui/theme.ts';
+import { RemoveButton } from '../ui/RemoveButton.tsx';
 import { StandingBadge } from '../ui/StandingBadge.tsx';
 import { TokenDisc } from '../ui/TokenDisc.tsx';
 import { useT } from '../lib/language.ts';
@@ -37,6 +38,7 @@ export const CROWDED_LIMIT = 7;
 export function PlayerList({ game, playerId, actingId, isHost, onOpenTile }: Props) {
   const compact = game.players.length > ROOMY_LIMIT;
   const crowded = game.players.length > CROWDED_LIMIT;
+  const seated = useStore(clientStore, (state) => state.room?.players);
   return (
     <ul className={compact ? 'space-y-1' : 'space-y-1.5'}>
       {game.players.map((player) => (
@@ -48,7 +50,7 @@ export function PlayerList({ game, playerId, actingId, isHost, onOpenTile }: Pro
           crowded={crowded}
           isMe={player.id === playerId}
           isActing={player.id === actingId}
-          canRemove={isHost && player.id !== playerId && !player.connected && !player.bankrupt}
+          canRemove={isHost && player.id !== playerId && seated?.some(({ id }) => id === player.id) === true}
           onOpenTile={onOpenTile}
         />
       ))}
@@ -104,6 +106,9 @@ function PlayerRow({ game, player, compact, crowded, isMe, isActing, canRemove, 
             {!player.connected && !player.bankrupt && (
               <WifiOff size={14} aria-label={t('away')} className="shrink-0 text-alarm" />
             )}
+            {canRemove && (
+              <RemoveButton id={player.id} name={player.name} isPlaying={!player.bankrupt && game.status === 'active'} size={15} className="p-0.5" />
+            )}
           </p>
           <div className="flex flex-wrap items-center gap-x-2 text-sm text-mist tabular-nums">
             {player.bankrupt ? t('outOfGame') : !crowded && worth}
@@ -113,15 +118,6 @@ function PlayerRow({ game, player, compact, crowded, isMe, isActing, canRemove, 
         {!player.bankrupt && <Cash amount={player.cash} />}
       </div>
       {!compact && chips}
-      {canRemove && (
-        <button
-          type="button"
-          onClick={() => kickPlayer(player.id)}
-          className="mt-1.5 cursor-pointer text-sm text-alarm underline underline-offset-2"
-        >
-          {t('removeFromGame')}
-        </button>
-      )}
       <AnimatePresence>
         {emote && (
           <motion.span

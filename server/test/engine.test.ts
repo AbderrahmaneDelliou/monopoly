@@ -521,6 +521,36 @@ describe('the clock and absent players', () => {
   });
 });
 
+describe('removed by the host', () => {
+  const removeB = (game: TestGame) => removePlayer(game.state, 'b', game.context(), true);
+
+  it('returns buildings, land and trades, without a winner while others play', () => {
+    const game = new TestGame(3, { auctions: false }).give('b', 1, 3, 4, 5);
+    game.property(3).buildings = 2;
+    game.state.bank.houses -= 2;
+    game.act('b', {
+      type: 'proposeTrade',
+      toId: 'c',
+      give: { cash: 0, tiles: [5], releasePasses: 0 },
+      receive: { cash: 300, tiles: [], releasePasses: 0 },
+    });
+    const after = removeB(game);
+    expect(after.properties[3]).toMatchObject({ ownerId: null, buildings: 0 });
+    expect(after.bank.houses).toBe(HOUSE_SUPPLY);
+    expect(after).toMatchObject({ trades: [], winnerId: null, status: 'active' });
+    expect(after.turn).toMatchObject({ playerId: 'a', phase: { type: 'awaitingRoll' } });
+  });
+
+  it('gives the others time to bid again when the highest bidder goes', () => {
+    const game = new TestGame(3).roll('a', 1, 2).act('a', { type: 'decline' });
+    game.act('b', { type: 'bid', amount: 100 });
+    game.now = game.state.auction!.endsAt - 100;
+    const { auction } = removeB(game);
+    expect(auction).toMatchObject({ highestBid: 0, highestBidderId: null, activeBidderIds: ['a', 'c'] });
+    expect(auction!.endsAt).toBeGreaterThan(game.now + 1000);
+  });
+});
+
 it('never sends deck order to clients', () => {
   expect(toPublic(new TestGame().state)).not.toHaveProperty('decks');
 });

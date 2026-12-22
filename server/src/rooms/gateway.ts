@@ -15,16 +15,16 @@ import { RoomError, type Room } from './room.ts';
 import {
   actionSchema,
   chatSchema,
-  codeSchema,
   createSchema,
   emoteSchema,
   errorReportSchema,
   joinSchema,
-  playerIdSchema,
+  personIdSchema,
   profileSchema,
   readySchema,
   resumeSchema,
   rulesSchema,
+  watchSchema,
   schemaErrorKey,
 } from './schemas.ts';
 import { RoomStore } from './store.ts';
@@ -119,11 +119,11 @@ export function startGateway(io: GameServer): () => void {
       }),
     );
     socket.on('room:watch', (input, ack) =>
-      handle(codeSchema, input, ack, (code) => {
+      handle(watchSchema, input, ack, ({ code, name }) => {
         assertNoSeat();
         const room = store.get(code);
         stopWatching();
-        const grant = room.watch(socket.id);
+        const grant = room.watch(socket.id, name);
         void socket.join(room.code);
         socket.data = { roomCode: room.code };
         return grant;
@@ -181,7 +181,7 @@ export function startGateway(io: GameServer): () => void {
       }),
     );
     socket.on('room:kick', (input, ack) =>
-      handle(playerIdSchema, input, ack, (targetId) => {
+      handle(personIdSchema, input, ack, (targetId) => {
         const { room, playerId } = seated();
         const socketId = room.kick(playerId, targetId, Date.now());
         const target = socketId && io.sockets.sockets.get(socketId);

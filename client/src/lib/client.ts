@@ -23,6 +23,7 @@ import {
   forgetSeat,
   releaseTabSeat,
   savedSeats,
+  savedProfile,
   savedStanding,
   saveSeat,
   saveTabWatch,
@@ -61,6 +62,8 @@ interface ClientState {
   /** `null` in a room means that this tab only watches. */
   playerId: PlayerId | null;
   toasts: Toast[];
+  /** Stays on the screen until the player closes it. */
+  notice: Message | null;
   emotes: EmoteBubble[];
   chat: ChatMessage[];
   /** Set when a player's own computer is the server. */
@@ -75,6 +78,7 @@ export const clientStore = createStore<ClientState>({
   room: null,
   playerId: null,
   toasts: [],
+  notice: null,
   emotes: [],
   chat: [],
   share: null,
@@ -185,7 +189,7 @@ export async function joinRoom(code: string, profile: PlayerProfile): Promise<vo
 
 /** Follows a room without a seat. Also works while its game is going on. */
 export async function watchRoom(code: string): Promise<boolean> {
-  const result = await request<WatchGrant>((ack) => socket.emit('room:watch', code, ack));
+  const result = await request<WatchGrant>((ack) => socket.emit('room:watch', { code, name: savedProfile().name || undefined }, ack));
   if (!result.ok) {
     toast(result.error, 'error');
     return false;
@@ -250,7 +254,8 @@ export const setProfile = (profile: PlayerProfile) =>
 export const setReady = (ready: boolean) => run((ack) => socket.emit('room:ready', ready, ack));
 export const setRules = (rules: Partial<HouseRules>) =>
   run((ack) => socket.emit('room:rules', rules, ack));
-export const kickPlayer = (id: PlayerId) => run((ack) => socket.emit('room:kick', id, ack));
+/** For the host: removes a player or someone who watches. */
+export const kickPerson = (id: string) => run((ack) => socket.emit('room:kick', id, ack));
 export const startGame = () => run((ack) => socket.emit('room:start', ack));
 export const rematch = () => run((ack) => socket.emit('room:rematch', ack));
 export const act = (action: GameAction) => run((ack) => socket.emit('game:action', action, ack));
@@ -316,9 +321,14 @@ socket.on('game:state', (game) => {
   if (clientStore.get().room) enqueue(game);
 });
 socket.on('room:closed', (reason) => {
+  const seat = tabSeat();
+  const removed = reason.key === 'closedRemoved';
+  // That seat is gone, so do not offer it on the home screen.
+  if (removed && seat) forgetSeat(seat.sessionToken);
   releaseTabSeat();
   exitRoom();
-  toast(reason);
+  if (removed) clientStore.set({ notice: reason });
+  else toast(reason);
 });
 socket.on('game:emote', ({ playerId, emote }) => {
   const bubble = { id: nextId++, playerId, emote };

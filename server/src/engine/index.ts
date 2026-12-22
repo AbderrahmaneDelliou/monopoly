@@ -1,4 +1,5 @@
 import {
+  AUCTION_EXTEND_SECONDS,
   EDITIONS,
   HOTEL_SUPPLY,
   HOUSE_SUPPLY,
@@ -201,13 +202,13 @@ function raiseCashAndSettle(start: GameState, playerId: PlayerId, ctx: EngineCon
 }
 
 /** A player left for good. Their property goes back to the bank. */
-export function removePlayer(state: GameState, playerId: PlayerId, ctx: EngineContext): GameState {
+export function removePlayer(state: GameState, playerId: PlayerId, ctx: EngineContext, byHost = false): GameState {
   const leaving = state.players.find((player) => player.id === playerId);
   if (!leaving || leaving.bankrupt || state.status === 'finished') return state;
 
   return update(state, ctx, (draft) => {
     const wasActing = actingPlayerId(draft) === playerId;
-    goBankrupt(draft, ctx, getPlayer(draft, playerId), null);
+    goBankrupt(draft, ctx, getPlayer(draft, playerId), null, byHost ? 'logRemoved' : 'logBankrupt');
     if (draft.status === 'finished') return;
 
     const { auction } = draft;
@@ -216,6 +217,8 @@ export function removePlayer(state: GameState, playerId: PlayerId, ctx: EngineCo
       if (auction.highestBidderId === playerId) {
         auction.highestBidderId = null;
         auction.highestBid = 0;
+        // The others thought they had lost, so give them time to bid again.
+        auction.endsAt = Math.max(auction.endsAt, ctx.now + AUCTION_EXTEND_SECONDS * 1000);
       }
       if (isAuctionDecided(draft)) closeAuctionAndContinue(draft, ctx);
     } else if (wasActing || draft.turn.playerId === playerId || draft.turn.phase.type === 'awaitingDebt') {

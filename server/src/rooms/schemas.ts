@@ -32,11 +32,13 @@ const side = z.object({
   releasePasses: z.number().int().min(0).max(2),
 });
 
+const nameSchema = z
+  .string()
+  .transform((name) => name.replace(/\s+/g, ' ').trim())
+  .pipe(z.string().min(1, 'nameMissing' satisfies TextKey).max(NAME_MAX_LENGTH, 'nameTooLong' satisfies TextKey));
+
 export const profileSchema: z.ZodType<PlayerProfile> = z.object({
-  name: z
-    .string()
-    .transform((name) => name.replace(/\s+/g, ' ').trim())
-    .pipe(z.string().min(1, 'nameMissing' satisfies TextKey).max(NAME_MAX_LENGTH, 'nameTooLong' satisfies TextKey)),
+  name: nameSchema,
   color: z.enum(PLAYER_COLORS),
   token: z.enum(TOKENS),
 });
@@ -52,6 +54,8 @@ const standingSchema: z.ZodType<Standing> = z.object({ wins: count, losses: coun
 
 export const createSchema = z.object({ profile: profileSchema, standing: standingSchema.optional() });
 export const joinSchema = createSchema.extend({ code: codeSchema });
+
+export const watchSchema = z.object({ code: codeSchema, name: nameSchema.optional() });
 
 export const resumeSchema = z.object({
   code: codeSchema,
@@ -98,5 +102,6 @@ export const chatSchema = z
   .pipe(z.string().min(1).max(CHAT_MAX_LENGTH));
 export const emoteSchema = z.enum(EMOTES);
 export const errorReportSchema = z.string().min(1).max(ERROR_REPORT_MAX_LENGTH);
-export const playerIdSchema = id;
+/** A player's, or that of someone who watches. */
+export const personIdSchema = id;
 export const readySchema = z.boolean();

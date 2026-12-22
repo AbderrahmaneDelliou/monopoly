@@ -263,9 +263,9 @@ describe('rooms over the network', () => {
   it('lets people watch a game without a seat, and never act in it', async () => {
     const { host, hostSeat, guest, code, game } = await startedGame();
     const watcher = open();
-    const view = await must<WatchGrant>(watcher, 'room:watch', code.toLowerCase());
+    const view = await must<WatchGrant>(watcher, 'room:watch', { code: code.toLowerCase(), name: ' Vi ' });
     expect(view.game?.players).toHaveLength(2);
-    expect(view.room.watching).toBe(1);
+    expect(view.room.watchers).toEqual([{ id: expect.any(String), name: 'Vi' }]);
     expect(JSON.stringify(view)).not.toMatch(/sessionToken|decks/);
     for (const [event, input] of [['game:action', { type: 'roll' }], ['chat:send', 'hi'], ['room:kick', hostSeat.playerId]] as const) {
       expect(await send(watcher, event, input)).toMatchObject({ ok: false, error: { key: 'notInRoom' } });
@@ -274,7 +274,7 @@ describe('rooms over the network', () => {
     await must(game.turn.playerId === hostSeat.playerId ? host : guest, 'game:action', { type: 'roll' });
     expect((await seen).rollCount).toBe(1);
 
-    const left = new Promise<RoomState>((resolve) => host.on('room:state', (room) => room.watching === 0 && resolve(room)));
+    const left = new Promise<RoomState>((resolve) => host.on('room:state', (room) => room.watchers.length === 0 && resolve(room)));
     await must(watcher, 'room:leave');
     await left;
   });
@@ -282,15 +282,15 @@ describe('rooms over the network', () => {
   it('lets someone who watches take a seat before the game starts', async () => {
     const { code } = await twoPlayers();
     const watcher = open();
-    await must(watcher, 'room:watch', code);
+    await must(watcher, 'room:watch', { code });
     const { room } = await must<SeatGrant>(watcher, 'room:join', { code, profile: profile('Cy') });
-    expect(room).toMatchObject({ watching: 0, players: [{}, {}, { name: 'Cy' }] });
+    expect(room).toMatchObject({ watchers: [], players: [{}, {}, { name: 'Cy' }] });
   });
 
   it('tells people who watch when everyone else has gone', async () => {
     const { host, guest, code } = await twoPlayers();
     const watcher = open();
-    await must(watcher, 'room:watch', code);
+    await must(watcher, 'room:watch', { code });
     const closed = new Promise<Message>((resolve) => watcher.once('room:closed', resolve));
     await must(host, 'room:leave');
     await must(guest, 'room:leave');
@@ -314,6 +314,45 @@ describe('rooms over the network', () => {
     for (const secret of [hostSeat.sessionToken, guestSeat.sessionToken, 'secret plan']) expect(record).not.toContain(secret);
     expect(await send(acting, 'game:record')).toMatchObject({ ok: false });
     quiet.mockRestore();
+  });
+
+  it('lets the host remove a player mid-game, for good', async () => {
+    const { host, guest, hostSeat, guestSeat, code } = await twoPlayers();
+    const third = open();
+    await must(third, 'room:join', { code, profile: profile('Cy') });
+    for (const client of [guest, third]) await must(client, 'room:ready', true);
+    await must(host, 'room:start');
+    expect(await send(guest, 'room:kick', hostSeat.playerId)).toMatchObject({ ok: false, error: { key: 'hostOnly' } });
+
+    const told = new Promise<Message>((resolve) => guest.once('room:closed', resolve));
+    const counted = new Promise<RoomState>((resolve) =>
+      guest.on('room:state', (room) => room.players.some(({ losses }) => losses === 1) && resolve(room)),
+    );
+    const after = new Promise<PublicGameState>((resolve) => host.once('game:state', resolve));
+    await must(host, 'room:kick', guestSeat.playerId);
+    expect(await told).toEqual({ key: 'closedRemoved' });
+    await counted;
+    const game = await after;
+    expect(game).toMatchObject({ status: 'active', winnerId: null });
+    expect(game.players[1]!.bankrupt).toBe(true);
+    expect(game.log.some(({ message }) => message.key === 'logRemoved')).toBe(true);
+
+    expect(await send(guest, 'game:action', { type: 'roll' })).toMatchObject({ error: { key: 'notInRoom' } });
+    const resume = { code, sessionToken: guestSeat.sessionToken, takeover: true };
+    expect(await send(guest, 'room:resume', resume)).toMatchObject({ error: { key: 'seatGone' } });
+    expect(await send(guest, 'room:join', { code, profile: profile('Bo') })).toMatchObject({ error: { key: 'joinTooLate' } });
+  });
+
+  it('lets only the host remove someone who watches', async () => {
+    const { host, guest, code } = await twoPlayers();
+    const watcher = open();
+    const { room } = await must<WatchGrant>(watcher, 'room:watch', { code });
+    const { id } = room.watchers[0]!;
+    expect(await send(guest, 'room:kick', id)).toMatchObject({ ok: false, error: { key: 'hostOnly' } });
+    const told = new Promise<Message>((resolve) => watcher.once('room:closed', resolve));
+    await must(host, 'room:kick', id);
+    expect(await told).toEqual({ key: 'closedRemoved' });
+    expect(await send(host, 'room:kick', id)).toMatchObject({ ok: false });
   });
 
   it('ends the game when the only opponent leaves', async () => {
@@ -345,6 +384,18 @@ describe('absent players', () => {
     expect(room.toState().players).toHaveLength(2);
     room.tick(61_000);
     expect(room.toState()).toMatchObject({ hostId: guest.playerId, players: [{ name: 'Bo' }] });
+  });
+
+  it('passes on the host role when the host stays away from a game', () => {
+    const { room, host, guest } = playingRoom();
+    room.start(host.playerId, 0);
+    room.disconnect(host.playerId, 's1', 0);
+    room.tick(40_000);
+    expect(room.toState().hostId).toBe(host.playerId);
+    room.tick(46_000);
+    expect(room.toState().hostId).toBe(guest.playerId);
+    expect(room.kick(guest.playerId, host.playerId, 47_000)).toBeNull();
+    expect(room.publicGame()).toMatchObject({ status: 'finished', winnerId: guest.playerId });
   });
 
   it('plays for someone who is away, and pauses when everyone is', () => {

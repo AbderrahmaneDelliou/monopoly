@@ -99,6 +99,9 @@ why there is none (`noRentReason`). The simulated games check that.
 Wins and losses are counted by each browser (`session.ts`) and shown to the room. There is no database, so they are lost with
 the browser's data, and players could edit them. Do not treat them as proof.
 
+The host can remove players and people who watch (`room:kick`). There are no accounts, so with the code they can come back:
+to watch, or to play once the room is in the lobby. A host who is away from a game for 45 seconds passes the role on.
+
 People who watch have no `playerId`: `null` in the client, absent in `socket.data`. They get `PublicGameState` only.
 
 ## Editions

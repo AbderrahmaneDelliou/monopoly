@@ -56,6 +56,7 @@
 - [x] v1.5.0: the rules, readable from every screen and matching the room, up to 10 players, a third edition (Pinewhistle) with
   stars for the level, pictures in the theme menu, a refresh that no longer replays the last roll, build and mortgage buttons
   on a land's card, crowns and losses, fair trades, no rent while locked up, an alert when your turn begins
+- [x] v1.6.0: the host can remove players and people who watch, also during a game
 - [ ] Let a player take their seat back when the internet link changes mid-game
 - [x] The internet link and `host-game.cmd` work on a real Windows computer
 - [x] Put the game on Render: https://lanternport.onrender.com

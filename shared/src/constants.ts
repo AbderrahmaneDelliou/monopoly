@@ -3,7 +3,7 @@ import type { HouseRules } from './types.ts';
 export const GAME_NAME = 'Lanternport';
 
 /** Bump whenever the socket contract changes in a way an older client cannot handle. */
-export const PROTOCOL_VERSION = 8;
+export const PROTOCOL_VERSION = 9;
 
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 10;

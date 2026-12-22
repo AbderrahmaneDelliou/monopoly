@@ -128,6 +128,7 @@ export function rulebook(rules: HouseRules): RuleSection[] {
         say('rulesDebtsPlayer', { percent: MORTGAGE_INTEREST_PERCENT }),
         say(rules.auctions ? 'rulesDebtsBankAuction' : 'rulesDebtsBank'),
         say('rulesDebtsLeave'),
+        say('rulesDebtsRemoved'),
         say('rulesDebtsWatch'),
       ],
     },

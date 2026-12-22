@@ -26,6 +26,7 @@ import type {
   Standing,
   TextKey,
   WatchGrant,
+  Watcher,
 } from '@lanternport/shared';
 import {
   advanceClock,
@@ -94,7 +95,7 @@ export class Room {
   /** The current game, or the latest one while the next has not started. */
   private record: GameRecord | null = null;
   /** Sockets that follow the room without a seat. They never keep it alive. */
-  private readonly watchers = new Set<string>();
+  private readonly watchers = new Map<string, Watcher>();
   private chat: ChatMessage[] = [];
   private nextChatId = 1;
   private gameChangedAt = 0;
@@ -185,27 +186,33 @@ export class Room {
   }
 
   /** Leaves for good. During a game the player's property goes back to the bank. */
-  leave(playerId: PlayerId, now: number): void {
-    if (this.game) this.setGame(removePlayer(this.game, playerId, this.context(now)), now, `${this.seat(playerId).name} left for good`);
+  leave(playerId: PlayerId, now: number, removedByHost = false): void {
+    const cause = `${this.seat(playerId).name} ${removedByHost ? 'was removed by the host' : 'left for good'}`;
+    if (this.game) this.setGame(removePlayer(this.game, playerId, this.context(now), removedByHost), now, cause);
     this.seats = this.seats.filter((seat) => seat.id !== playerId);
     this.passOnHost();
     this.listener.roomChanged(this);
   }
 
-  /** Returns the kicked player's socket. */
-  kick(hostId: PlayerId, playerId: PlayerId, now: number): string | null {
+  /** Removes a player or someone who watches. Returns their socket, if they are connected. */
+  kick(hostId: PlayerId, id: string, now: number): string | null {
     this.assertHost(hostId);
-    if (hostId === playerId) throw new RoomError('cannotRemoveSelf');
-    const socketId = this.seat(playerId).socketId;
-    this.leave(playerId, now);
+    if (hostId === id) throw new RoomError('cannotRemoveSelf');
+    for (const [socketId, watcher] of this.watchers) {
+      if (watcher.id !== id) continue;
+      this.unwatch(socketId);
+      return socketId;
+    }
+    const { socketId } = this.seat(id);
+    this.leave(id, now, true);
     return socketId;
   }
 
   // --- Watching ----------------------------------------------------------
 
-  watch(socketId: string): WatchGrant {
+  watch(socketId: string, name: string | null = null): WatchGrant {
     if (this.watchers.size >= MAX_WATCHERS) throw new RoomError('tooManyWatchers');
-    this.watchers.add(socketId);
+    this.watchers.set(socketId, { id: randomUUID(), name });
     this.listener.roomChanged(this);
     return { room: this.toState(), game: this.publicGame(), chat: this.chat };
   }
@@ -329,6 +336,7 @@ export class Room {
       for (const seat of gone) this.leave(seat.id, now);
       return;
     }
+    this.replaceAbsentHost(now);
     const ctx = this.context(now);
     const timedOut = advanceClock(this.game, ctx);
     if (timedOut) this.setGame(timedOut, now, 'Time is up');
@@ -354,7 +362,7 @@ export class Room {
         ...standing,
       })),
       rules: this.rules,
-      watching: this.watchers.size,
+      watchers: [...this.watchers.values()],
     };
   }
 
@@ -411,6 +419,14 @@ export class Room {
       const seat = this.seats.find((candidate) => candidate.id === player.id);
       player.connected = seat !== undefined && seat.socketId !== null;
     }
+  }
+
+  /** Someone who is here has to be able to remove players and start the next game. */
+  private replaceAbsentHost(now: number): void {
+    const host = this.seats.find((seat) => seat.id === this.hostId);
+    if (!host || host.socketId !== null || now - host.disconnectedAt <= AWAY_GRACE_MS) return;
+    this.hostId = this.seats.find((seat) => seat.socketId !== null)?.id ?? this.hostId;
+    this.listener.roomChanged(this);
   }
 
   private passOnHost(): void {

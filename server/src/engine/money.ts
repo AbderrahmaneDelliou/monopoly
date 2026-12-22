@@ -6,7 +6,7 @@ import {
   takeoverInterest,
   tilesOwnedBy,
 } from '@lanternport/shared';
-import type { Debt, GameState, MessageParams, Player, PlayerId, PropertyState } from '@lanternport/shared';
+import type { Debt, GameState, MessageParams, Player, PlayerId, PropertyState, TextKey } from '@lanternport/shared';
 import { activePlayers, log, type EngineContext } from './context.ts';
 
 function pay(state: GameState, { debtorId, creditorId, amount }: Debt): void {
@@ -70,6 +70,7 @@ export function goBankrupt(
   ctx: EngineContext,
   player: Player,
   creditorId: PlayerId | null,
+  bankMessage: TextKey = 'logBankrupt',
 ): void {
   const creditor = creditorId === null ? null : getPlayer(state, creditorId);
 
@@ -107,7 +108,7 @@ export function goBankrupt(
     const names = { player: player.name, other: creditor.name };
     log(state, ctx, 'bankrupt', 'logBankruptTo', names, player.id, creditor.id);
   } else {
-    log(state, ctx, 'bankrupt', 'logBankrupt', { player: player.name }, player.id);
+    log(state, ctx, 'bankrupt', bankMessage, { player: player.name }, player.id);
   }
 
   const remaining = activePlayers(state);

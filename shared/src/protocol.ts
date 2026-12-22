@@ -27,14 +27,20 @@ export interface LobbyPlayer extends PlayerProfile, Standing {
   connected: boolean;
 }
 
+/** Someone who watches. They may not have given a name. */
+export interface Watcher {
+  id: string;
+  name: string | null;
+}
+
 export interface RoomState {
   code: string;
   hostId: PlayerId;
   status: 'lobby' | 'playing' | 'finished';
   players: LobbyPlayer[];
   rules: HouseRules;
-  /** How many people watch without a seat. */
-  watching: number;
+  /** People who watch without a seat, in the order they came. */
+  watchers: Watcher[];
 }
 
 /** Something a player wrote. Name and colour are kept with it, because the player may leave. */
@@ -77,12 +83,13 @@ export interface ClientToServerEvents {
     ack: Ack<SeatGrant>,
   ) => void;
   /** Leave with `room:leave`, or take a seat with `room:join`. */
-  'room:watch': (code: string, ack: Ack<WatchGrant>) => void;
+  'room:watch': (input: { code: string; name?: string }, ack: Ack<WatchGrant>) => void;
   'room:profile': (profile: PlayerProfile, ack: Ack) => void;
   'room:leave': (ack: Ack) => void;
   'room:ready': (ready: boolean, ack: Ack) => void;
   'room:rules': (rules: Partial<HouseRules>, ack: Ack) => void;
-  'room:kick': (playerId: PlayerId, ack: Ack) => void;
+  /** Only for the host. Takes the id of a player or of someone who watches. */
+  'room:kick': (id: string, ack: Ack) => void;
   'room:start': (ack: Ack) => void;
   /** Takes a finished game back to the lobby. */
   'room:rematch': (ack: Ack) => void;

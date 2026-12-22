@@ -110,7 +110,7 @@ export function GameScreen({ game, room, playerId }: Props) {
       {flashing && isMyMove && <div aria-hidden className="turn-flash" />}
 
       <aside className="glass flex min-h-0 flex-col gap-3 rounded-2xl p-3 lg:min-w-0 lg:max-w-md lg:flex-1">
-        <Toolbar code={room.code} rules={game.rules} watching={room.watching} hasSeat={me !== null} canLeaveFreely={!isPlaying} />
+        <Toolbar code={room.code} rules={game.rules} watchers={room.watchers} isHost={room.hostId === playerId} hasSeat={me !== null} canLeaveFreely={!isPlaying} />
         <div className="flex min-h-0 flex-col gap-3 lg:overflow-y-auto lg:p-0.5">
           <TradeOffers game={game} playerId={playerId} onCounter={(counterTo) => setDialog({ type: 'trade', counterTo })} />
           <PlayerList

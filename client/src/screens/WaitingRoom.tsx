@@ -9,13 +9,12 @@ import {
   type RoomState,
   type TextKey,
 } from '@lanternport/shared';
-import { Check, Copy, Crown, Eye, UserX, WifiOff } from 'lucide-react';
+import { Check, Copy, Crown, Eye, WifiOff } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import {
   clientStore,
   invite,
   joinRoom,
-  kickPlayer,
   leaveRoom,
   setProfile,
   setReady,
@@ -32,6 +31,8 @@ import { Button } from '../ui/Button.tsx';
 import { LanguagePicker } from '../ui/LanguagePicker.tsx';
 import { ProfilePicker } from '../ui/ProfilePicker.tsx';
 import { VersionTag } from '../ui/VersionTag.tsx';
+import { RemoveButton } from '../ui/RemoveButton.tsx';
+import { WatcherList } from '../ui/WatcherList.tsx';
 import { StandingBadge } from '../ui/StandingBadge.tsx';
 import { TokenDisc } from '../ui/TokenDisc.tsx';
 import { savedProfile } from '../lib/session.ts';
@@ -94,25 +95,18 @@ export function WaitingRoom({ room, playerId }: { room: RoomState; playerId: str
                     {player.ready ? t('ready') : t('notReady')}
                   </span>
                 )}
-                {isHost && player.id !== playerId && (
-                  <button
-                    type="button"
-                    aria-label={t('removePlayer', { player: player.name })}
-                    title={t('removePlayer', { player: player.name })}
-                    onClick={() => kickPlayer(player.id)}
-                    className="cursor-pointer rounded p-1.5 text-mist hover:bg-white/10 hover:text-alarm"
-                  >
-                    <UserX size={18} />
-                  </button>
-                )}
+                {isHost && player.id !== playerId && <RemoveButton id={player.id} name={player.name} />}
               </li>
             ))}
           </ul>
           {hasResults && <p className="mt-2 text-sm text-mist">{t('rankingNote')}</p>}
-          {room.watching > 0 && (
-            <p className="mt-3 flex items-center gap-2 text-mist">
-              <Eye size={18} aria-hidden /> {t('watchers', { count: room.watching })}
-            </p>
+          {room.watchers.length > 0 && (
+            <>
+              <p className="mt-3 mb-1.5 flex items-center gap-2 text-mist">
+                <Eye size={18} aria-hidden /> {t('watchers', { count: room.watchers.length })}
+              </p>
+              <WatcherList watchers={room.watchers} isHost={isHost} />
+            </>
           )}
           {me && (
             <div className="mt-5 border-t border-white/15 pt-4">

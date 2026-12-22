@@ -1,4 +1,4 @@
-import { EMOTES, type HouseRules } from '@lanternport/shared';
+import { EMOTES, type HouseRules, type Watcher } from '@lanternport/shared';
 import { Check, Eye, FileDown, Gauge, LogOut, Smile, Vibrate, Volume2, VolumeX } from 'lucide-react';
 import { useState } from 'react';
 import { leaveRoom, saveLog, sendEmote, toast } from '../lib/client.ts';
@@ -11,6 +11,7 @@ import { Button } from '../ui/Button.tsx';
 import { LanguagePicker } from '../ui/LanguagePicker.tsx';
 import { Modal } from '../ui/Modal.tsx';
 import { Popover } from '../ui/Popover.tsx';
+import { WatcherList } from '../ui/WatcherList.tsx';
 import { EMOTE_CHAR } from '../ui/theme.ts';
 import { useT } from '../lib/language.ts';
 
@@ -20,27 +21,35 @@ const ICON_BUTTON =
 interface Props {
   code: string;
   rules: HouseRules;
-  /** How many people watch without a seat. */
-  watching: number;
+  watchers: Watcher[];
+  isHost: boolean;
   /** False for someone who only watches. */
   hasSeat: boolean;
   canLeaveFreely: boolean;
 }
 
-export function Toolbar({ code, rules, watching, hasSeat, canLeaveFreely }: Props) {
+export function Toolbar({ code, rules, watchers, isHost, hasSeat, canLeaveFreely }: Props) {
   const t = useT();
   const speed = useStore(speedStore, (state) => state.speed);
   const speedLabel = t('speed', { speed: { key: SPEED_NAME[speed] } });
   const [confirming, setConfirming] = useState(false);
+  const [showsWatchers, setShowsWatchers] = useState(false);
+  const watching = t('watchers', { count: watchers.length });
 
   return (
     <div className="flex flex-wrap items-center justify-between">
       <p className="flex items-center gap-1.5 font-display font-bold">
         <span className="tracking-wider text-lamp" aria-label={`${t('room')} ${code}`}>{code}</span>
-        {watching > 0 && (
-          <span title={t('watchers', { count: watching })} className="flex items-center gap-1 text-sm text-mist tabular-nums">
-            <Eye size={16} aria-label={t('watchers', { count: watching })} /> {watching}
-          </span>
+        {watchers.length > 0 && (
+          <button
+            type="button"
+            aria-label={watching}
+            title={watching}
+            onClick={() => setShowsWatchers(true)}
+            className="flex h-10 cursor-pointer items-center gap-1 rounded-lg px-1 text-sm text-mist tabular-nums hover:bg-white/10 hover:text-paper"
+          >
+            <Eye size={16} aria-hidden /> {watchers.length}
+          </button>
         )}
       </p>
       <div className="flex">
@@ -70,6 +79,11 @@ export function Toolbar({ code, rules, watching, hasSeat, canLeaveFreely }: Prop
           <LogOut size={20} className="rtl:-scale-x-100" />
         </button>
       </div>
+      {showsWatchers && watchers.length > 0 && (
+        <Modal title={watching} onClose={() => setShowsWatchers(false)}>
+          <WatcherList watchers={watchers} isHost={isHost} />
+        </Modal>
+      )}
       {confirming && (
         <Modal title={t('leaveTitle')} onClose={() => setConfirming(false)}>
           <p>{t('leaveWarning')}</p>

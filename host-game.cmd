@@ -10,6 +10,6 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-node scripts\host.mjs %*
+node scripts\host.mjs --update %*
 echo.
 pause

@@ -16,6 +16,7 @@ import { ActionPanel } from '../panels/ActionPanel.tsx';
 import { AuctionPanel } from '../panels/AuctionPanel.tsx';
 import { CardReveal } from '../panels/CardReveal.tsx';
 import { ChatPanel } from '../panels/ChatPanel.tsx';
+import { LandBar } from '../panels/LandBar.tsx';
 import { ManageDrawer } from '../panels/ManageDrawer.tsx';
 import { PlayerList } from '../panels/PlayerList.tsx';
 import { TileModal } from '../panels/TileModal.tsx';
@@ -58,6 +59,7 @@ export function GameScreen({ game, room, playerId }: Props) {
 
   const me = getPlayer(game, playerId);
   const actingId = actingPlayerId(game);
+  const landInPlay = game.auction?.tileIndex ?? positions[actingId ?? playerId] ?? me.position;
   const isPlaying = !me.bankrupt && game.status === 'active';
 
   return (
@@ -88,6 +90,7 @@ export function GameScreen({ game, room, playerId }: Props) {
           <CardReveal card={card} game={game} />
         </Board>
       </div>
+      <LandBar game={game} index={landInPlay} onOpen={openTile} />
 
       <aside className="glass flex min-h-0 flex-col gap-3 rounded-2xl p-3 lg:min-w-0 lg:max-w-md lg:flex-1">
         <Toolbar code={room.code} canLeaveFreely={!isPlaying} />

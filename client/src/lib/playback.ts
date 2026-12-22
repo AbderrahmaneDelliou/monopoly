@@ -8,14 +8,15 @@
 import { BOARD_SIZE, LOG_LIMIT } from '@lanternport/shared';
 import type { DiceRoll, DrawnCard, Move, PlayerId, PublicGameState } from '@lanternport/shared';
 import { LOG_SOUNDS, play, type SoundName } from './sound.ts';
+import { HOP_MS, speedStore } from './speed.ts';
 import { createStore } from './store.ts';
 
 /** From pressing the button until the dice lie still. Waiting for the server counts towards it. */
 const DICE_MS = 950;
 /** The last turn of the dice, once the result is known. */
 const DICE_SETTLE_MS = 550;
-const HOP_MS = 130;
-const FAST_HOP_MS = 60;
+/** Long trips, as with some cards, go by this much faster. */
+const LONG_TRIP = { steps: 12, factor: 0.5 };
 const CARD_MS = 1500;
 /** Skip the show when this many snapshots are waiting, for example after a slow connection. */
 const MAX_QUEUE = 3;
@@ -149,13 +150,13 @@ async function animateMove({ playerId, from, to, mode }: Move, isCurrent: () => 
   }
   const direction = mode === 'back' ? -1 : 1;
   const steps = ((to - from) * direction + BOARD_SIZE) % BOARD_SIZE;
-  const hopMs = steps > 12 ? FAST_HOP_MS : HOP_MS;
+  const hopMs = HOP_MS[speedStore.get().speed] * (steps > LONG_TRIP.steps ? LONG_TRIP.factor : 1);
   for (let step = 1; step <= steps && isCurrent(); step++) {
     play('hop');
     place((from + step * direction + BOARD_SIZE) % BOARD_SIZE);
     await wait(hopMs);
   }
-  await wait(80);
+  await wait(250);
 }
 
 function commit(game: PublicGameState): void {

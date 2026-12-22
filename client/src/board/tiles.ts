@@ -9,16 +9,16 @@ export function tileColor(tile: Tile): string {
 
 export type Side = 'left' | 'top' | 'right' | 'bottom';
 
-/** The loop starts in the bottom left corner and runs clockwise. */
+/** The loop starts in the bottom right corner and runs clockwise: along the bottom to the left, then up. */
 export function tilePlace(index: number): { row: number; column: number; side: Side } {
-  if (index <= 10) return { row: 11 - index, column: 1, side: 'left' };
-  if (index <= 20) return { row: 1, column: index - 9, side: 'top' };
-  if (index <= 30) return { row: index - 19, column: 11, side: 'right' };
-  return { row: 11, column: 41 - index, side: 'bottom' };
+  if (index <= 10) return { row: 11, column: 11 - index, side: 'bottom' };
+  if (index <= 20) return { row: 21 - index, column: 1, side: 'left' };
+  if (index <= 30) return { row: 1, column: index - 19, side: 'top' };
+  return { row: index - 29, column: 11, side: 'right' };
 }
 
 /** Corners are this many times as wide as the other tiles. */
-export const CORNER = 1.6;
+export const CORNER = 1.7;
 const SPAN = 9 + 2 * CORNER;
 
 function center(cell: number): number {
@@ -29,10 +29,10 @@ function center(cell: number): number {
 
 /** How far tokens stand from the middle of a tile, in tile widths, so that they cover the picture and not the words. */
 const TOKEN_SHIFT: Record<Side, [x: number, y: number]> = {
-  left: [-0.16, -0.24],
-  right: [0.16, -0.24],
-  top: [0, 0.14],
-  bottom: [0, -0.14],
+  left: [-0.2, -0.24],
+  right: [0.2, -0.24],
+  top: [0, 0.2],
+  bottom: [0, -0.2],
 };
 
 /** Where tokens stand on a tile, in percent of the board. */

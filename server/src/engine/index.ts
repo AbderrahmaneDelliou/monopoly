@@ -33,7 +33,7 @@ import { continueTurn } from './turn.ts';
 export { RuleError, type EngineContext } from './context.ts';
 
 /** Extra time on the turn timer after a roll, while clients play the animation. */
-const ANIMATION_GRACE_MS = 4000;
+const ANIMATION_GRACE_MS = 6500;
 
 export interface Seat {
   id: PlayerId;

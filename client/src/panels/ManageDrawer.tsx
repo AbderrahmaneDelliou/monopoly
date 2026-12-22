@@ -20,6 +20,7 @@ import { Minus, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Picture } from '../art/Picture.tsx';
 import { tileColor } from '../board/tiles.ts';
+import { spotlight } from '../lib/spotlight.ts';
 import { act } from '../lib/client.ts';
 import { Button } from '../ui/Button.tsx';
 import { Modal } from '../ui/Modal.tsx';
@@ -95,7 +96,7 @@ function PropertyRow({ game, playerId, tile }: { game: PublicGameState; playerId
   };
 
   return (
-    <li className="overflow-hidden rounded-lg bg-paper text-ink">
+    <li {...spotlight(index)} className="overflow-hidden rounded-lg bg-paper text-ink">
       <div className="flex">
         <span aria-hidden className="w-2.5 shrink-0" style={{ backgroundColor: tileColor(tile) }} />
         <Picture edition={game.rules.edition} index={index} className="ms-2 h-11 shrink-0 self-center" />

@@ -16,6 +16,7 @@ import type {
   PropertyState,
   PropertyTile,
   PublicGameState,
+  TradeOffer,
   TradeSide,
 } from './types.ts';
 
@@ -83,8 +84,20 @@ export function houseCost(tile: PropertyTile): number {
   return DISTRICTS[tile.district].houseCost;
 }
 
+export function mortgageInterest(tile: OwnableTile): number {
+  return Math.ceil((tile.mortgage * MORTGAGE_INTEREST_PERCENT) / 100);
+}
+
 export function unmortgageCost(tile: OwnableTile): number {
-  return tile.mortgage + Math.ceil((tile.mortgage * MORTGAGE_INTEREST_PERCENT) / 100);
+  return tile.mortgage + mortgageInterest(tile);
+}
+
+/** What someone pays the bank on receiving these tiles: the interest on every mortgaged one. */
+export function takeoverInterest(state: PublicGameState, tileIndexes: readonly number[]): number {
+  return tileIndexes.reduce((total, index) => {
+    const tile = getTile(state, index);
+    return isOwnable(tile) && getProperty(state, index).mortgaged ? total + mortgageInterest(tile) : total;
+  }, 0);
 }
 
 /** Building and lifting mortgages wait for a calm moment on your own turn. */
@@ -212,6 +225,24 @@ export function tradeSideBlocker(
   for (const tileIndex of side.tiles) {
     const blocker = tradeTileBlocker(state, playerId, tileIndex);
     if (blocker) return { key: 'tileProblem', params: { tile: { tile: tileIndex }, problem: blocker } };
+  }
+  return null;
+}
+
+/** Can this trade happen as it stands, including the interest on mortgaged property that changes hands? */
+export function tradeBlocker(
+  state: PublicGameState,
+  { fromId, toId, give, receive }: Pick<TradeOffer, 'fromId' | 'toId' | 'give' | 'receive'>,
+): Message | null {
+  if (isEmptySide(give) && isEmptySide(receive)) return because('tradeEmpty');
+  const problem = tradeSideBlocker(state, fromId, give) ?? tradeSideBlocker(state, toId, receive);
+  if (problem) return problem;
+  for (const [id, gives, gets] of [[fromId, give, receive], [toId, receive, give]] as const) {
+    const player = getPlayer(state, id);
+    const interest = takeoverInterest(state, gets.tiles);
+    if (player.cash - gives.cash + gets.cash < interest) {
+      return { key: 'interestShort', params: { player: player.name, amount: { money: interest } } };
+    }
   }
   return null;
 }

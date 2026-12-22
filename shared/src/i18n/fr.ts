@@ -40,6 +40,7 @@ export const fr: Catalog = {
     leftAuction: 'Vous avez quitté cette enchère',
     alreadyHighest: 'Votre offre est déjà la plus haute',
     bidAtLeast: 'Proposez au moins {amount}',
+    interestShort: '{player} ne peut pas payer les {amount} d’intérêts sur les biens hypothéqués',
     tradeEmpty: 'Ajoutez quelque chose à l’échange',
     tradePartner: 'Choisissez avec qui échanger',
     tooManyOffers: 'Vous avez trop d’offres en cours',
@@ -112,6 +113,7 @@ export const fr: Catalog = {
     reasonLanding: 'arrêt sur {tile}',
     reasonTile: '{tile}',
     reasonCard: '{card}',
+    reasonInterest: 'intérêts sur bien hypothéqué',
 
     tagline: 'Achetez la ville portuaire entre amis, une rue éclairée à la fois.',
     loading: 'On allume les lampes',
@@ -289,6 +291,11 @@ export const fr: Catalog = {
     counter: 'Négocier',
     decline: 'Refuser',
     withdraw: 'Retirer',
+    tradeInterest: 'Bien hypothéqué : {player} paie aussi {amount} d’intérêts à la banque',
+    speed: 'Vitesse des pions : {speed}',
+    speedSlow: 'lente',
+    speedNormal: 'normale',
+    speedFast: 'rapide',
 
     room: 'Salon',
     netWorth: 'Fortune {amount}',
@@ -424,12 +431,12 @@ export const fr: Catalog = {
   colors: {
     amber: 'ambre',
     coral: 'corail',
-    sky: 'bleu ciel',
+    sky: 'bleu',
     mint: 'menthe',
     violet: 'violet',
     rose: 'rose',
     lime: 'citron vert',
-    ivory: 'ivoire',
+    cyan: 'turquoise',
   },
   emotes: {
     wave: 'salut',

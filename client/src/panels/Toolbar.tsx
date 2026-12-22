@@ -1,8 +1,9 @@
 import { EMOTES } from '@lanternport/shared';
-import { LogOut, Smile, Volume2, VolumeX } from 'lucide-react';
+import { Gauge, LogOut, Smile, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { leaveRoom, sendEmote } from '../lib/client.ts';
+import { leaveRoom, sendEmote, toast } from '../lib/client.ts';
 import { soundStore, toggleMute } from '../lib/sound.ts';
+import { SPEED_NAME, nextSpeed, speedStore } from '../lib/speed.ts';
 import { useStore } from '../lib/store.ts';
 import { Button } from '../ui/Button.tsx';
 import { LanguagePicker } from '../ui/LanguagePicker.tsx';
@@ -16,6 +17,8 @@ const ICON_BUTTON =
 export function Toolbar({ code, canLeaveFreely }: { code: string; canLeaveFreely: boolean }) {
   const t = useT();
   const muted = useStore(soundStore, (state) => state.muted);
+  const speed = useStore(speedStore, (state) => state.speed);
+  const speedLabel = t('speed', { speed: { key: SPEED_NAME[speed] } });
   const [confirming, setConfirming] = useState(false);
 
   return (
@@ -26,6 +29,15 @@ export function Toolbar({ code, canLeaveFreely }: { code: string; canLeaveFreely
       <div className="flex">
         <LanguagePicker iconOnly />
         <EmoteMenu />
+        <button
+          type="button"
+          onClick={() => toast({ key: 'speed', params: { speed: { key: SPEED_NAME[nextSpeed()] } } })}
+          aria-label={speedLabel}
+          title={speedLabel}
+          className={ICON_BUTTON}
+        >
+          <Gauge size={20} />
+        </button>
         <button type="button" onClick={toggleMute} aria-pressed={muted} aria-label={t('mute')} title={t('mute')} className={ICON_BUTTON}>
           {muted ? <VolumeX size={20} /> : <Volume2 size={20} />}
         </button>

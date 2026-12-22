@@ -19,15 +19,16 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
+/** Strong and far apart, and dark text is readable on all of them. */
 export const PLAYER_HEX: Record<PlayerColor, string> = {
-  amber: '#f0a93b',
-  coral: '#f07560',
-  sky: '#5db4ef',
-  mint: '#5fd3a4',
-  violet: '#a48bf2',
-  rose: '#f08bbd',
-  lime: '#b9d850',
-  ivory: '#ece5cf',
+  amber: '#ff9d00',
+  coral: '#ff4a3d',
+  sky: '#2b95ff',
+  mint: '#14c266',
+  violet: '#a366ff',
+  rose: '#ff5cb0',
+  lime: '#a6e000',
+  cyan: '#1fd3ee',
 };
 
 export const TOKEN_ICON: Record<TokenId, LucideIcon> = {

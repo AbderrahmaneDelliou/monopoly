@@ -163,6 +163,21 @@ dialog.drawer[open] {
   }
 }
 
+/* The token of whoever is acting. */
+.token-acting {
+  animation: token-pulse 1.3s ease-in-out infinite;
+}
+
+@keyframes token-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px var(--color-ink), 0 0 0 4px var(--color-lamp);
+  }
+  50% {
+    box-shadow: 0 0 0 2px var(--color-ink), 0 0 0 9px var(--color-lamp);
+  }
+}
+
 /* Dice: two real cubes, turned so that the rolled face looks at you. */
 .die {
   width: var(--die);

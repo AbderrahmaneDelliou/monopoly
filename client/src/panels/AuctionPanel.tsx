@@ -16,7 +16,7 @@ import { TokenDisc } from '../ui/TokenDisc.tsx';
 import { Countdown } from './Countdown.tsx';
 import { useT } from '../lib/language.ts';
 
-const RAISES = [AUCTION_MIN_INCREMENT, 50, 100];
+const RAISES = [AUCTION_MIN_INCREMENT, 10, 50, 100];
 
 interface Props {
   game: PublicGameState;
@@ -74,14 +74,14 @@ export function AuctionPanel({ game, auction, playerId, onOpenTile }: Props) {
           <Countdown deadline={auction.endsAt} />
         </div>
         {isBidding ? (
-          <div className="grid grid-cols-4 gap-1.5">
+          <div className="grid grid-cols-5 gap-1.5 max-sm:gap-1">
             {RAISES.map((raise) => {
               const amount = auction.highestBid + raise;
               return (
                 <Button
                   key={raise}
                   tone="primary"
-                  className="px-1!"
+                  className="px-0.5! max-sm:text-xs"
                   disabled={pending || isLeading || amount > player.cash}
                   onClick={() => send({ type: 'bid', amount })}
                 >
@@ -90,7 +90,7 @@ export function AuctionPanel({ game, auction, playerId, onOpenTile }: Props) {
               );
             })}
             <Button
-              className="bg-ink/12! px-1! text-ink!"
+              className="bg-ink/12! px-0.5! text-ink! max-sm:text-xs"
               disabled={pending || isLeading}
               onClick={() => send({ type: 'passAuction' })}
             >

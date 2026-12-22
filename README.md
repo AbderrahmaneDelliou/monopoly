@@ -21,6 +21,15 @@ On Windows, double-click `host-game.cmd`. On any system you can run this in the 
 npm run host
 ```
 
+To keep one folder that stays up to date, get it once with [Git](https://git-scm.com):
+
+```
+git clone https://github.com/AbderrahmaneDelliou/monopoly
+```
+
+From then on `host-game.cmd` fetches the newest version each time it starts, and installs again only
+when something it needs has changed.
+
 It installs what it needs the first time, opens the game, and prints up to three addresses: one for
 you, one for friends on your Wi-Fi, and an `https` link for friends anywhere. Create a room, press
 **Copy invite link**, and send it.

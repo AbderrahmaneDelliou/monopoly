@@ -3,7 +3,7 @@ import type { HouseRules } from './types.ts';
 export const GAME_NAME = 'Lanternport';
 
 /** Bump whenever the socket contract changes in a way an older client cannot handle. */
-export const PROTOCOL_VERSION = 5;
+export const PROTOCOL_VERSION = 6;
 
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 8;
@@ -19,14 +19,16 @@ export const HOTEL_SUPPLY = 12;
 /** `PropertyState.buildings` value that means a hotel. 1 to 4 are houses. */
 export const HOTEL_LEVEL = 5;
 
-/** Added to the mortgage value when a mortgage is lifted. A whole percentage, to avoid rounding errors. */
+/**
+ * Added to the mortgage value when a mortgage is lifted. A new owner of mortgaged property also pays it
+ * once, straight away. A whole percentage, to avoid rounding errors. */
 export const MORTGAGE_INTEREST_PERCENT = 10;
 
 /** Time to place the first bid. */
 export const AUCTION_SECONDS = 15;
 /** A bid always leaves the others at least this long to answer. */
 export const AUCTION_EXTEND_SECONDS = 8;
-export const AUCTION_MIN_INCREMENT = 10;
+export const AUCTION_MIN_INCREMENT = 1;
 
 export const MAX_OPEN_TRADES = 3;
 export const LOG_LIMIT = 80;
@@ -63,7 +65,7 @@ export const PLAYER_COLORS = [
   'violet',
   'rose',
   'lime',
-  'ivory',
+  'cyan',
 ] as const;
 
 /** Original token set: things from around a harbour town, then from a big city. Any edition can use all. */

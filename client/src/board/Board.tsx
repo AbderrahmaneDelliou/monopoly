@@ -19,7 +19,7 @@ interface Props {
 
 export function Board({ game, positions, actingId, onOpenTile, children }: Props) {
   const t = useT();
-  // The loop always runs clockwise from the bottom left, so only the text inside follows the language.
+  // The loop always runs clockwise from the bottom right, so only the text inside follows the language.
   return (
     <div dir="ltr" className="@container relative aspect-square w-full">
       <div

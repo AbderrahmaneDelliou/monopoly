@@ -1,6 +1,7 @@
 import { LOCKUP_INDEX, type Player, type PlayerId } from '@lanternport/shared';
 import { AnimatePresence, motion } from 'framer-motion';
 import { clientStore } from '../lib/client.ts';
+import { HOP_MS, speedStore } from '../lib/speed.ts';
 import { useStore } from '../lib/store.ts';
 import { EMOTE_CHAR } from '../ui/theme.ts';
 import { TokenDisc } from '../ui/TokenDisc.tsx';
@@ -22,6 +23,7 @@ interface Props {
 
 export function TokenLayer({ players, positions, actingId }: Props) {
   const emotes = useStore(clientStore, (state) => state.emotes);
+  const speed = useStore(speedStore, (state) => state.speed);
   const present = players.filter((player) => !player.bankrupt);
 
   return (
@@ -37,8 +39,8 @@ export function TokenLayer({ players, positions, actingId }: Props) {
           <motion.div
             key={player.id}
             initial={false}
-            animate={{ left: `${left + dx * 2.5}%`, top: `${top + dy * 2.5}%` }}
-            transition={{ duration: 0.16, ease: 'easeOut' }}
+            animate={{ left: `${left + dx * 2.9}%`, top: `${top + dy * 2.9}%` }}
+            transition={{ duration: Math.min(0.3, (HOP_MS[speed] / 1000) * 0.7), ease: 'easeInOut' }}
             className="absolute"
             style={{ zIndex: player.id === actingId ? 2 : 1 }}
           >
@@ -46,13 +48,13 @@ export function TokenLayer({ players, positions, actingId }: Props) {
               key={position}
               initial={{ y: '-90%', scale: 1.15 }}
               animate={{ y: '-50%', scale: 1 }}
-              transition={{ duration: 0.14, ease: 'easeIn' }}
+              transition={{ duration: Math.min(0.28, (HOP_MS[speed] / 1000) * 0.65), ease: 'easeIn' }}
               style={{ x: '-50%' }}
             >
               <TokenDisc
                 color={player.color}
                 token={player.token}
-                className={`size-[max(17px,3.4cqw)] ${player.id === actingId ? 'ring-[max(2px,0.35cqw)] ring-lamp' : ''} ${lockedUp ? 'grayscale-50' : ''}`}
+                className={`size-[max(20px,3.9cqw)] ${player.id === actingId ? 'token-acting' : ''} ${lockedUp ? 'grayscale-50' : ''}`}
               />
             </motion.div>
             <AnimatePresence>

@@ -40,6 +40,7 @@ export const ar: Catalog = {
     leftAuction: 'لقد انسحبت من هذا المزاد',
     alreadyHighest: 'عرضك هو الأعلى بالفعل',
     bidAtLeast: 'أقل عرض مقبول {amount}',
+    interestShort: 'لا يستطيع {player} دفع فائدة العقارات المرهونة وقدرها {amount}',
     tradeEmpty: 'يجب إضافة شيء إلى المبادلة',
     tradePartner: 'يجب اختيار لاعب آخر للمبادلة',
     tooManyOffers: 'لديك عروض مفتوحة كثيرة',
@@ -112,6 +113,7 @@ export const ar: Catalog = {
     reasonLanding: 'التوقف في {tile}',
     reasonTile: '{tile}',
     reasonCard: '{card}',
+    reasonInterest: 'فائدة عقار مرهون',
 
     tagline: 'مدينة الميناء بانتظارك مع أصدقائك، شارعًا مضيئًا تلو الآخر.',
     loading: 'جارٍ إشعال المصابيح',
@@ -316,6 +318,11 @@ export const ar: Catalog = {
     counter: 'عرض مضاد',
     decline: 'رفض',
     withdraw: 'سحب العرض',
+    tradeInterest: 'عقار مرهون: على {player} أيضًا دفع فائدة {amount} للبنك',
+    speed: 'سرعة الحركة: {speed}',
+    speedSlow: 'بطيئة',
+    speedNormal: 'عادية',
+    speedFast: 'سريعة',
 
     room: 'الغرفة',
     netWorth: 'الثروة {amount}',
@@ -457,12 +464,12 @@ export const ar: Catalog = {
   colors: {
     amber: 'كهرماني',
     coral: 'مرجاني',
-    sky: 'أزرق سماوي',
+    sky: 'أزرق',
     mint: 'نعناعي',
     violet: 'بنفسجي',
     rose: 'وردي',
     lime: 'ليموني',
-    ivory: 'عاجي',
+    cyan: 'فيروزي',
   },
   emotes: {
     wave: 'تحية',

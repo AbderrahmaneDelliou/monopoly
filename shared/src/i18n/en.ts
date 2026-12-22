@@ -41,6 +41,7 @@ export const enText = {
   leftAuction: 'You have left this auction',
   alreadyHighest: 'You already have the highest bid',
   bidAtLeast: 'Bid at least {amount}',
+  interestShort: '{player} cannot pay the {amount} interest on the mortgaged property',
   tradeEmpty: 'Add something to the trade',
   tradePartner: 'Pick another player to trade with',
   tooManyOffers: 'You have too many open offers',
@@ -115,6 +116,7 @@ export const enText = {
   reasonLanding: 'landing on {tile}',
   reasonTile: '{tile}',
   reasonCard: '{card}',
+  reasonInterest: 'interest on mortgaged property',
 
   // Home
   tagline: 'Buy up the harbour town with your friends, one lamplit street at a time.',
@@ -298,6 +300,11 @@ export const enText = {
   counter: 'Counter',
   decline: 'Decline',
   withdraw: 'Withdraw',
+  tradeInterest: 'Mortgaged property: {player} also pays the bank {amount} interest',
+  speed: 'Move speed: {speed}',
+  speedSlow: 'slow',
+  speedNormal: 'normal',
+  speedFast: 'fast',
 
   // Players and room
   room: 'Room',
@@ -359,12 +366,12 @@ export const en: Catalog = {
   colors: {
     amber: 'amber',
     coral: 'coral',
-    sky: 'sky blue',
+    sky: 'blue',
     mint: 'mint',
     violet: 'violet',
     rose: 'rose',
     lime: 'lime',
-    ivory: 'ivory',
+    cyan: 'turquoise',
   },
   emotes: {
     wave: 'wave',

@@ -2,7 +2,8 @@ import {
   getPlayer,
   isEmptySide,
   tilesOwnedBy,
-  tradeSideBlocker,
+  takeoverInterest,
+  tradeBlocker,
   tradeTileBlocker,
   type Message,
   type PublicGameState,
@@ -11,6 +12,7 @@ import {
 } from '@lanternport/shared';
 import { useState } from 'react';
 import { tileColor } from '../board/tiles.ts';
+import { spotlight } from '../lib/spotlight.ts';
 import { act } from '../lib/client.ts';
 import { Button } from '../ui/Button.tsx';
 import { Modal } from '../ui/Modal.tsx';
@@ -47,7 +49,11 @@ export function TradeModal({ game, playerId, counterTo, onClose }: Props) {
   const problem =
     isEmptySide(give) && isEmptySide(receive)
       ? ({ key: 'pickSwap' } satisfies Message)
-      : (tradeSideBlocker(game, playerId, give) ?? tradeSideBlocker(game, partnerId, receive));
+      : tradeBlocker(game, { fromId: playerId, toId: partnerId, give, receive });
+  const interest = [
+    { player: getPlayer(game, playerId), amount: takeoverInterest(game, receive.tiles) },
+    { player: partner, amount: takeoverInterest(game, give.tiles) },
+  ].filter(({ amount }) => amount > 0);
 
   const send = async () => {
     setPending(true);
@@ -85,6 +91,11 @@ export function TradeModal({ game, playerId, counterTo, onClose }: Props) {
         <SideEditor title={t('youGive')} game={game} ownerId={playerId} side={give} onChange={setGive} />
         <SideEditor title={t('playerGives', { player: partner.name })} game={game} ownerId={partnerId} side={receive} onChange={setReceive} />
       </div>
+      {interest.map(({ player, amount }) => (
+        <p key={player.id} className="mt-3 text-sm text-lamp">
+          {t('tradeInterest', { player: player.name, amount: { money: amount } })}
+        </p>
+      ))}
       <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
         {problem && <p className="text-sm text-mist">{t.message(problem)}</p>}
         <Button tone="primary" disabled={pending || problem !== null} onClick={send}>
@@ -156,6 +167,7 @@ function SideEditor({ title, game, ownerId, side, onChange }: EditorProps) {
           return (
             <li key={tile.index}>
               <label
+                {...spotlight(tile.index)}
                 title={blocker ? t.message(blocker) : undefined}
                 className={`flex items-center gap-2.5 rounded-lg bg-paper py-1.5 pe-3 ps-1.5 text-ink ${blocker ? 'opacity-40' : 'cursor-pointer'}`}
               >

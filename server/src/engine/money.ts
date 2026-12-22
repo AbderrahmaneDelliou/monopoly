@@ -3,6 +3,7 @@ import {
   getPlayer,
   getProperty,
   houseCost,
+  takeoverInterest,
   tilesOwnedBy,
 } from '@lanternport/shared';
 import type { Debt, GameState, MessageParams, Player, PlayerId, PropertyState } from '@lanternport/shared';
@@ -35,6 +36,21 @@ export function charge(state: GameState, ctx: EngineContext, debt: Debt): void {
   }
 }
 
+/** A new owner of mortgaged property owes the bank the interest at once. The mortgage itself stays. */
+export function chargeTakeover(
+  state: GameState,
+  ctx: EngineContext,
+  player: Player,
+  tileIndexes: readonly number[],
+): void {
+  charge(state, ctx, {
+    debtorId: player.id,
+    creditorId: null,
+    amount: takeoverInterest(state, tileIndexes),
+    reason: { key: 'reasonInterest' },
+  });
+}
+
 export function settleFirstDebt(state: GameState, ctx: EngineContext): void {
   const debt = state.debts.shift();
   if (debt) charge(state, ctx, debt);
@@ -57,7 +73,9 @@ export function goBankrupt(
 ): void {
   const creditor = creditorId === null ? null : getPlayer(state, creditorId);
 
-  for (const tile of tilesOwnedBy(state, player.id)) {
+  const tiles = tilesOwnedBy(state, player.id);
+
+  for (const tile of tiles) {
     const property = getProperty(state, tile.index);
     if (tile.kind === 'property' && property.buildings > 0) {
       player.cash += (property.buildings * houseCost(tile)) / 2;
@@ -94,6 +112,7 @@ export function goBankrupt(
 
   const remaining = activePlayers(state);
   if (remaining.length === 1) finishGame(state, ctx, remaining[0]!);
+  else if (creditor) chargeTakeover(state, ctx, creditor, tiles.map((tile) => tile.index));
 }
 
 function finishGame(state: GameState, ctx: EngineContext, winner: Player): void {

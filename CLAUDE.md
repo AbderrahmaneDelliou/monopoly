@@ -39,6 +39,8 @@ client/src/lib/session.ts Saved seats: one per tab, plus a list for rejoining
 client/src/screens/       Home, waiting room, game, game over
 client/src/board/         Board, tiles, tokens, dice
 client/src/panels/        Actions, auction, trade, properties, players, chat with the game's events in it
+client/src/lib/spotlight.ts Lands that light up on the board and in the lists together
+client/src/lib/speed.ts   How fast tokens move, chosen by each player
 client/src/art/           Every drawing: one picture per tile, and the town scenes
 ```
 
@@ -67,6 +69,12 @@ client/src/art/           Every drawing: one picture per tile, and the town scen
     page is on localhost, which friends cannot open.
 11. If a socket event changes in a breaking way, bump `PROTOCOL_VERSION`.
 
+## Rules
+
+The rules follow the traditional ones for this kind of game. Known differences: buildings go up only on your
+own turn, a shortage of houses is first come first served, auctions run on a clock, and the first player is
+random. The start is bottom right and play runs clockwise.
+
 ## Editions
 
 An edition is places, prices, cards, words and colours. Rules and board shape never differ, so nothing
@@ -84,7 +92,7 @@ normal colours back for cards lying on it.
 
 Deliver by pushing to `main`, not as a zip. Render redeploys on every push, which ends running games.
 Raise `version` in the root `package.json` for every delivery (and run `npm install` to update the lock
-file). The app shows it. Tag the commit `v<version>`.
+file). The app shows it. Name the version in the commit message.
 
 ## Speed
 

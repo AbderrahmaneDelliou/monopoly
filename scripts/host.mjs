@@ -18,6 +18,8 @@ const PORTS_TO_TRY = 10;
 const wifiOnly = process.argv.includes('--wifi');
 /** Tries the second way first, for when a friend's network blocks the usual link. */
 const otherLink = process.argv.includes('--other-link');
+/** `host-game.cmd` asks for this, so that the same folder always holds the newest version. */
+const getUpdate = process.argv.includes('--update');
 const openBrowser = !process.argv.includes('--no-open');
 
 function fail(message) {
@@ -52,6 +54,19 @@ function step(name, paths, outputs, title, command) {
   const { status } = spawnSync(command, { cwd: ROOT, shell: true, stdio: 'inherit' });
   if (status !== 0) fail(`That did not work. The lines above say why. (${command})`);
   writeFileSync(stamp, hash);
+}
+
+/** Brings a folder made with `git clone` up to date. Anything that stops it is no reason not to play. */
+function updateFolder() {
+  if (!existsSync(join(ROOT, '.git'))) return;
+  console.log('  Looking for a newer version...');
+  const { status } = spawnSync('git', ['pull', '--ff-only', '--quiet'], {
+    cwd: ROOT,
+    stdio: 'ignore',
+    timeout: 30_000,
+    env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+  });
+  if (status !== 0) console.log('  Could not check, so this starts the version you have.');
 }
 
 function prepare() {
@@ -101,6 +116,7 @@ function open(url) {
 
 // --- Main ----------------------------------------------------------------
 
+if (getUpdate) updateFolder();
 const { version } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
 console.log(`\n  LANTERNPORT v${version}\n`);
 prepare();

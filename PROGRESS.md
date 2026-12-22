@@ -49,9 +49,11 @@
 - [x] v1.1.0: compressed files, much smaller updates, faster connecting, dice that react at once
 - [x] Version and delay shown in the app
 - [x] v1.2.0: owners named on the board, a drawing for every place, chat beside the board and in the waiting room
+- [x] v1.3.0: start bottom right, traditional mortgage interest, auctions and utility rents, larger lands that
+  light up, stronger player colours, slower tokens with a speed choice, houses and hotels you can see
 - [ ] Let a player take their seat back when the internet link changes mid-game
 - [x] The internet link and `host-game.cmd` work on a real Windows computer
-- [ ] Put the game on Render
+- [x] Put the game on Render: https://lanternport.onrender.com
 
 ## Ideas for later
 

@@ -1,17 +1,22 @@
 import {
+  HOTEL_LEVEL,
   boardOf,
   isOwnable,
   netWorth,
+  type OwnableTile,
   type Player,
+  type PropertyState,
   type PublicGameState,
 } from '@lanternport/shared';
 import { AnimatePresence, motion } from 'framer-motion';
 import { KeyRound, Lock, WifiOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { Hotel, House } from '../art/Building.tsx';
 import { tileColor } from '../board/tiles.ts';
 import { clientStore, kickPlayer } from '../lib/client.ts';
+import { spotlight, useSpotlit } from '../lib/spotlight.ts';
 import { useStore } from '../lib/store.ts';
-import { EMOTE_CHAR } from '../ui/theme.ts';
+import { EMOTE_CHAR, PLAYER_HEX } from '../ui/theme.ts';
 import { TokenDisc } from '../ui/TokenDisc.tsx';
 import { useT } from '../lib/language.ts';
 
@@ -63,31 +68,22 @@ function PlayerRow({ game, player, compact, isMe, isActing, canRemove, onOpenTil
 
   const chips = owned.length > 0 && (
     <div className={`flex flex-wrap gap-1 ${compact ? '' : 'mt-2'}`}>
-      {owned.map((tile) => {
-        const { mortgaged, buildings } = game.properties[tile.index]!;
-        return (
-          <button
-            key={tile.index}
-            type="button"
-            title={t.tile(tile.index)}
-            aria-label={mortgaged ? `${t.tile(tile.index)}, ${t('mortgaged')}` : t.tile(tile.index)}
-            onClick={() => onOpenTile(tile.index)}
-            className={`grid cursor-pointer ${compact ? 'h-4 w-5' : 'h-5 w-7'} place-items-center rounded text-[11px] font-bold text-ink hover:brightness-115 ${mortgaged ? 'opacity-35' : ''}`}
-            style={{ backgroundColor: tileColor(tile) }}
-          >
-            {buildings === 5 ? 'H' : buildings || ''}
-          </button>
-        );
-      })}
+      {owned.map((tile) => (
+        <LandChip key={tile.index} tile={tile} property={game.properties[tile.index]!} compact={compact} onOpen={onOpenTile} />
+      ))}
     </div>
   );
 
   return (
     <li
       aria-current={isActing || undefined}
-      className={`relative rounded-xl px-3 transition-colors ${compact ? 'py-1' : 'py-2.5'} ${isActing ? 'bg-white/14 ring-2 ring-lamp' : 'bg-black/20'} ${player.bankrupt ? 'opacity-45' : ''}`}
+      className={`relative rounded-xl border-s-6 px-3 transition-colors ${compact ? 'py-1' : 'py-2.5'} ${isActing ? 'ring-2 ring-lamp' : ''} ${player.bankrupt ? 'opacity-45' : ''}`}
+      style={{
+        borderColor: PLAYER_HEX[player.color],
+        backgroundColor: `color-mix(in srgb, ${PLAYER_HEX[player.color]} ${isActing ? 34 : 17}%, rgb(0 0 0 / 0.3))`,
+      }}
     >
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3" {...spotlight(...owned.map((tile) => tile.index))}>
         <TokenDisc color={player.color} token={player.token} className={compact ? 'size-7' : 'size-9'} />
         <div className="min-w-0 flex-1 leading-tight">
           <p className="flex items-center gap-1.5 font-semibold">
@@ -132,6 +128,41 @@ function PlayerRow({ game, player, compact, isMe, isActing, canRemove, onOpenTil
         )}
       </AnimatePresence>
     </li>
+  );
+}
+
+interface ChipProps {
+  tile: OwnableTile;
+  property: PropertyState;
+  compact: boolean;
+  onOpen: (index: number) => void;
+}
+
+/** One land somebody owns. It lights up together with its place on the board. */
+function LandChip({ tile, property: { mortgaged, buildings }, compact, onOpen }: ChipProps) {
+  const t = useT();
+  const spotlit = useSpotlit(tile.index);
+  return (
+    <button
+      type="button"
+      {...spotlight(tile.index)}
+      title={t.tile(tile.index)}
+      aria-label={mortgaged ? `${t.tile(tile.index)}, ${t('mortgaged')}` : t.tile(tile.index)}
+      onClick={() => onOpen(tile.index)}
+      className={`flex cursor-pointer items-center justify-center rounded text-[11px] font-bold text-ink transition-transform ${compact ? 'h-4 min-w-5' : 'h-6 min-w-8'} ${mortgaged ? 'opacity-35' : ''} ${spotlit ? 'scale-125 ring-2 ring-lamp' : ''}`}
+      style={{ backgroundColor: tileColor(tile) }}
+    >
+      {buildings === HOTEL_LEVEL ? (
+        <Hotel className="h-[85%]" />
+      ) : (
+        buildings > 0 && (
+          <>
+            {buildings}
+            <House className="h-[70%]" />
+          </>
+        )
+      )}
+    </button>
   );
 }
 

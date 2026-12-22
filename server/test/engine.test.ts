@@ -278,7 +278,7 @@ describe('auctions', () => {
 
   it('sells to the last bidder standing', () => {
     const game = auction().act('b', { type: 'bid', amount: 10 }).act('a', { type: 'bid', amount: 30 });
-    expect(() => game.act('b', { type: 'bid', amount: 35 })).toThrow('at least $40');
+    expect(() => game.act('b', { type: 'bid', amount: 30 })).toThrow('at least $31');
     game.act('b', { type: 'passAuction' }).act('c', { type: 'passAuction' });
     expect(game.property(3).ownerId).toBe('a');
     expect(game.player('a').cash).toBe(1470);
@@ -331,6 +331,24 @@ describe('trades', () => {
     expect(game.state.trades).toHaveLength(0);
   });
 
+  it('makes the new owner pay ten percent interest on mortgaged property at once', () => {
+    const game = offer().act('b', { type: 'mortgage', tileIndex: 39 });
+    game.act('b', { type: 'acceptTrade', tradeId: game.state.trades[0]!.id });
+    expect(game.property(39)).toMatchObject({ ownerId: 'a', mortgaged: true });
+    expect(game.player('a').cash).toBe(1500 - 300 - 21);
+    expect(game.player('b').cash).toBe(1500 + 210 + 300);
+  });
+
+  it('refuses a trade when the interest cannot be paid', () => {
+    const game = new TestGame().give('b', 39);
+    game.property(39).mortgaged = true;
+    game.player('a').cash = 20;
+    const propose = (cash: number) =>
+      game.act('a', { type: 'proposeTrade', toId: 'b', give: EMPTY, receive: { ...EMPTY, cash, tiles: [39] } });
+    expect(() => propose(0)).toThrow('interest');
+    expect(propose(1).state.trades).toHaveLength(1);
+  });
+
   it('replaces the offer with a counter-offer going the other way', () => {
     const game = offer();
     game.act('b', {
@@ -376,7 +394,7 @@ describe('bankruptcy', () => {
     expect(() => game.act('a', { type: 'settleDebt' })).toThrow('Not enough cash');
     game.act('a', { type: 'declareBankruptcy' });
     expect(game.player('a')).toMatchObject({ bankrupt: true, cash: 0, releasePasses: [] });
-    expect(game.player('b')).toMatchObject({ cash: 1503, releasePasses: ['tide'] });
+    expect(game.player('b')).toMatchObject({ cash: 1493, releasePasses: ['tide'] });
     expect(game.property(5)).toMatchObject({ ownerId: 'b', mortgaged: true });
     expect(game.state.turn.playerId).toBe('b');
     expect(game.phase).toBe('awaitingRoll');

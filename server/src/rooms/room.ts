@@ -6,6 +6,7 @@ import {
   CHAT_LIMIT,
   DEFAULT_HOUSE_RULES,
   MAX_PLAYERS,
+  MAX_WATCHERS,
   MIN_PLAYERS,
   PLAYER_COLORS,
   TOKENS,
@@ -23,17 +24,20 @@ import type {
   RoomState,
   SeatGrant,
   TextKey,
+  WatchGrant,
 } from '@lanternport/shared';
 import {
   advanceClock,
   applyAction,
   autoPlay,
   createGame,
+  isRuleError,
   removePlayer,
   restartTurnTimer,
   toPublic,
   type EngineContext,
 } from '../engine/index.ts';
+import { GameRecord, describeAction } from './record.ts';
 
 /** A request the room refuses. The reason is shown to the player, in their language. */
 export class RoomError extends Error {
@@ -80,6 +84,10 @@ export class Room {
   private game: GameState | null = null;
   /** The newest log line that players have been sent. */
   private sentLogId = 0;
+  /** The current game, or the latest one while the next has not started. */
+  private record: GameRecord | null = null;
+  /** Sockets that follow the room without a seat. They never keep it alive. */
+  private readonly watchers = new Set<string>();
   private chat: ChatMessage[] = [];
   private nextChatId = 1;
   private gameChangedAt = 0;
@@ -143,6 +151,7 @@ export class Room {
       if (auction) auction.endsAt = Math.max(auction.endsAt, now + AUCTION_SECONDS * 1000);
       this.game.version += 1;
     }
+    this.record?.note(`${seat.name} is back`, now);
     this.wasEmpty = false;
     this.gameChangedAt = now;
     this.syncConnections();
@@ -155,6 +164,7 @@ export class Room {
     if (!seat || seat.socketId !== socketId) return;
     seat.socketId = null;
     seat.disconnectedAt = now;
+    this.record?.note(`${seat.name} lost the connection`, now);
     this.lastActiveAt = now;
     this.wasEmpty = this.seats.every((other) => other.socketId === null);
     this.syncConnections();
@@ -163,7 +173,7 @@ export class Room {
 
   /** Leaves for good. During a game the player's property goes back to the bank. */
   leave(playerId: PlayerId, now: number): void {
-    if (this.game) this.setGame(removePlayer(this.game, playerId, this.context(now)), now);
+    if (this.game) this.setGame(removePlayer(this.game, playerId, this.context(now)), now, `${this.seat(playerId).name} left for good`);
     this.seats = this.seats.filter((seat) => seat.id !== playerId);
     this.passOnHost();
     this.listener.roomChanged(this);
@@ -176,6 +186,19 @@ export class Room {
     const socketId = this.seat(playerId).socketId;
     this.leave(playerId, now);
     return socketId;
+  }
+
+  // --- Watching ----------------------------------------------------------
+
+  watch(socketId: string): WatchGrant {
+    if (this.watchers.size >= MAX_WATCHERS) throw new RoomError('tooManyWatchers');
+    this.watchers.add(socketId);
+    this.listener.roomChanged(this);
+    return { room: this.toState(), game: this.publicGame(), chat: this.chat };
+  }
+
+  unwatch(socketId: string): void {
+    if (this.watchers.delete(socketId)) this.listener.roomChanged(this);
   }
 
   // --- Lobby -------------------------------------------------------------
@@ -216,7 +239,9 @@ export class Room {
     if (waiting) throw new RoomError('playerNotReady', { player: waiting.name });
     const seats = this.seats.map(({ id, name, color, token }) => ({ id, name, color, token }));
     this.sentLogId = 0;
-    this.setGame(createGame(seats, this.rules, this.context(now)), now);
+    const game = createGame(seats, this.rules, this.context(now));
+    this.record = new GameRecord(this.code, game, now);
+    this.setGame(game, now);
     this.listener.roomChanged(this);
   }
 
@@ -254,7 +279,28 @@ export class Room {
 
   act(playerId: PlayerId, action: GameAction, now: number): void {
     if (!this.game) throw new RoomError('notStarted');
-    this.setGame(applyAction(this.game, playerId, action, this.context(now)), now);
+    const { name } = this.seat(playerId);
+    try {
+      const next = applyAction(this.game, playerId, action, this.context(now));
+      this.setGame(next, now, `${name}: ${describeAction(this.game, action)}`);
+    } catch (error) {
+      if (isRuleError(error)) this.record?.refused(name, this.game, action, error.reason, now);
+      throw error;
+    }
+  }
+
+  /** Everything that happened in the current or latest game, for a problem report. */
+  gameRecord(): string {
+    return this.record?.toString() ?? 'No game has been played in this room yet';
+  }
+
+  /** Puts something that went wrong between the moves, where it can be understood. */
+  noteProblem(text: string, now: number): void {
+    this.record?.note(`PROBLEM ${text}`, now);
+  }
+
+  nameOf(playerId: PlayerId | undefined): string {
+    return this.seats.find((seat) => seat.id === playerId)?.name ?? 'someone watching';
   }
 
   /** Called several times a second: auctions, turn timers, absent players. */
@@ -270,8 +316,9 @@ export class Room {
       return;
     }
     const ctx = this.context(now);
-    const next = advanceClock(this.game, ctx) ?? (this.isWaitingForAbsentee(now) && autoPlay(this.game, ctx));
-    if (next) this.setGame(next, now);
+    const timedOut = advanceClock(this.game, ctx);
+    if (timedOut) this.setGame(timedOut, now, 'Time is up');
+    else if (this.isWaitingForAbsentee(now)) this.setGame(autoPlay(this.game, ctx), now, 'Played for someone who is away');
   }
 
   get isEmpty(): boolean {
@@ -292,6 +339,7 @@ export class Room {
         connected: socketId !== null,
       })),
       rules: this.rules,
+      watching: this.watchers.size,
     };
   }
 
@@ -319,7 +367,8 @@ export class Room {
     );
   }
 
-  private setGame(game: GameState, now: number): void {
+  private setGame(game: GameState, now: number, cause?: string): void {
+    if (this.game && cause) this.record?.change(cause, this.game, game, now);
     this.game = game;
     this.gameChangedAt = now;
     this.syncConnections();

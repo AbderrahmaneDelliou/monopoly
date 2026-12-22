@@ -50,7 +50,7 @@ export function Deed({ tile, game }: { tile: OwnableTile; game?: PublicGameState
         </div>
         <p className="mt-1 font-display text-2xl leading-tight font-extrabold">{t.tile(tile.index)}</p>
       </div>
-      <Picture edition={game?.rules.edition ?? 'harbour'} index={tile.index} className="h-28 w-full bg-ink/6 pt-2" />
+      <Picture edition={game?.rules.edition ?? 'harbour'} index={tile.index} className="mt-4 h-16 w-full" />
       <dl className="px-4 py-3 text-[0.95rem] tabular-nums">
         {rows.map(([label, value], row) => (
           <div

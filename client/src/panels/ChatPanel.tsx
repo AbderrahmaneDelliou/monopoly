@@ -1,14 +1,19 @@
 import { CHAT_MAX_LENGTH, type LogEntry, type Player, type PublicGameState } from '@lanternport/shared';
-import { SendHorizontal } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { ArrowDown, ArrowDownToLine, SendHorizontal } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { timeline } from '../lib/chat.ts';
 import { clientStore, sendChat } from '../lib/client.ts';
+import { followStore, setFollowing } from '../lib/follow.ts';
 import { useT } from '../lib/language.ts';
 import { useStore } from '../lib/store.ts';
 import { PLAYER_HEX } from '../ui/theme.ts';
 
+/** Closer to the end than this counts as reading the newest line. */
+const NEAR_END_PX = 40;
+
 interface Props {
-  playerId: string;
+  /** `null` for someone who watches: they can read, not write. */
+  playerId: string | null;
   /** Without a game, as in the waiting room, there is only chat. */
   game?: PublicGameState;
   className?: string;
@@ -21,25 +26,80 @@ export function ChatPanel({ playerId, game, className = '' }: Props) {
   const [chatOnly, setChatOnly] = useState(false);
   const items = timeline(chatOnly || !game ? [] : game.log, chat);
 
+  // Both count: the log trails the dice, so its lines can appear above a newer message.
+  const newestKey = `${chatOnly ? 0 : game?.log.at(-1)?.id} ${chat.at(-1)?.id}`;
+
+  const following = useStore(followStore, (state) => state.following);
+  const scroller = useRef<HTMLDivElement>(null);
+  const nearEnd = useRef(true);
+  const lastTop = useRef(0);
+  const [behind, setBehind] = useState(false);
+  const toNewest = useCallback(() => {
+    nearEnd.current = true;
+    scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
+    setBehind(false);
+  }, []);
+  const onScroll = () => {
+    const { scrollTop, clientHeight, scrollHeight } = scroller.current!;
+    const atEnd = scrollHeight - scrollTop - clientHeight < NEAR_END_PX;
+    // Only scrolling up leaves the end. The list also moves by itself when its size changes.
+    if (atEnd || scrollTop < lastTop.current) nearEnd.current = atEnd;
+    lastTop.current = scrollTop;
+    if (atEnd) setBehind(false);
+  };
+
+  // Someone who scrolled up to read is left alone, and so is everyone who turned following off.
+  const followingNow = useRef(following);
+  followingNow.current = following;
+  useLayoutEffect(() => {
+    const { scrollHeight, clientHeight } = scroller.current!;
+    if (followingNow.current && nearEnd.current) toNewest();
+    else if (scrollHeight > clientHeight) setBehind(true);
+  }, [newestKey, toNewest]);
+  // The list shrinks when the players above it get more lands.
+  useEffect(() => {
+    const observer = new ResizeObserver(() => followingNow.current && nearEnd.current && toNewest());
+    observer.observe(scroller.current!);
+    return () => observer.disconnect();
+  }, [toNewest]);
+  // The first look always starts at the newest line.
+  useLayoutEffect(toNewest, [toNewest, chatOnly]);
+
   return (
     <section aria-label={t('chat')} className={`flex min-h-0 flex-col overflow-hidden rounded-xl bg-black/20 ${className}`}>
-      {game && (
-        <div className="grid shrink-0 grid-cols-2 gap-1 p-1.5">
-          {[false, true].map((only) => (
+      <div className="flex shrink-0 gap-1 p-1.5">
+        {game ? (
+          [false, true].map((only) => (
             <button
               key={String(only)}
               type="button"
               aria-pressed={chatOnly === only}
               onClick={() => setChatOnly(only)}
-              className="min-h-8 cursor-pointer rounded-lg text-sm font-semibold text-mist hover:text-paper aria-pressed:bg-control aria-pressed:text-paper"
+              className="min-h-8 flex-1 cursor-pointer rounded-lg text-sm font-semibold text-mist hover:text-paper aria-pressed:bg-control aria-pressed:text-paper"
             >
               {t(only ? 'chat' : 'chatAll')}
             </button>
-          ))}
-        </div>
-      )}
-      {/* A reversed column stays scrolled to the newest line by itself. */}
-      <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto px-3 py-2">
+          ))
+        ) : (
+          <h2 className="flex-1 self-center px-2 font-semibold">{t('chat')}</h2>
+        )}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={following}
+          aria-label={t('autoScroll')}
+          title={t('autoScroll')}
+          onClick={() => {
+            setFollowing(!following);
+            if (!following) toNewest();
+          }}
+          className="grid h-8 w-10 shrink-0 cursor-pointer place-items-center rounded-lg text-mist hover:text-paper aria-checked:bg-lamp aria-checked:text-ink"
+        >
+          <ArrowDownToLine size={16} />
+        </button>
+      </div>
+      <div className="relative flex min-h-0 flex-1 flex-col">
+      <div ref={scroller} onScroll={onScroll} className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 py-2">
         <ol role="log" className="mt-auto space-y-1.5 text-sm leading-snug">
           {items.length === 0 && <li className="text-mist">{t('chatEmpty')}</li>}
           {items.map((item) =>
@@ -61,7 +121,17 @@ export function ChatPanel({ playerId, game, className = '' }: Props) {
           )}
         </ol>
       </div>
-      <ChatForm />
+      {behind && (
+        <button
+          type="button"
+          onClick={toNewest}
+          className="absolute bottom-1.5 left-1/2 flex min-h-8 -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full bg-lamp px-3 text-sm font-semibold whitespace-nowrap text-ink shadow-lg"
+        >
+          <ArrowDown size={16} aria-hidden /> {t('chatLatest')}
+        </button>
+      )}
+      </div>
+      {playerId && <ChatForm onSent={toNewest} />}
     </section>
   );
 }
@@ -81,7 +151,7 @@ function EventLine({ entry, players }: { entry: LogEntry; players: Player[] }) {
   );
 }
 
-function ChatForm() {
+function ChatForm({ onSent }: { onSent: () => void }) {
   const t = useT();
   const [text, setText] = useState('');
   const [pending, setPending] = useState(false);
@@ -90,7 +160,10 @@ function ChatForm() {
     if (pending || !text.trim()) return;
     setPending(true);
     // Keep the words if they were not sent.
-    if (await sendChat(text)) setText('');
+    if (await sendChat(text)) {
+      setText('');
+      onSent();
+    }
     setPending(false);
   };
   return (

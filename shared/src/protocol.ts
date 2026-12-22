@@ -27,6 +27,8 @@ export interface RoomState {
   status: 'lobby' | 'playing' | 'finished';
   players: LobbyPlayer[];
   rules: HouseRules;
+  /** How many people watch without a seat. */
+  watching: number;
 }
 
 /** Something a player wrote. Name and colour are kept with it, because the player may leave. */
@@ -49,6 +51,9 @@ export interface SeatGrant {
   chat: ChatMessage[];
 }
 
+/** For someone who watches: everything players see, but no seat. */
+export type WatchGrant = Pick<SeatGrant, 'room' | 'game' | 'chat'>;
+
 export type Result<T = undefined> = { ok: true; data: T } | { ok: false; error: Message };
 export type Ack<T = undefined> = (result: Result<T>) => void;
 
@@ -62,6 +67,8 @@ export interface ClientToServerEvents {
     input: { code: string; sessionToken: string; takeover: boolean },
     ack: Ack<SeatGrant>,
   ) => void;
+  /** Leave with `room:leave`, or take a seat with `room:join`. */
+  'room:watch': (code: string, ack: Ack<WatchGrant>) => void;
   'room:profile': (profile: PlayerProfile, ack: Ack) => void;
   'room:leave': (ack: Ack) => void;
   'room:ready': (ready: boolean, ack: Ack) => void;
@@ -74,6 +81,10 @@ export interface ClientToServerEvents {
   'game:action': (action: GameAction, ack: Ack) => void;
   'game:emote': (emote: EmoteId) => void;
   'chat:send': (text: string, ack: Ack) => void;
+  /** Everything that happened in the current or latest game, as text. For reporting problems. */
+  'game:record': (ack: Ack<string>) => void;
+  /** Something broke in the browser. */
+  'client:error': (report: string) => void;
 }
 
 /** Where friends can open the game when a player's own computer is the server. */
@@ -100,7 +111,7 @@ export interface ServerToClientEvents {
   'chat:message': (message: ChatMessage) => void;
 }
 
-/** Attached to each socket by the server once it holds a seat. */
+/** Attached to each socket by the server once it is in a room. Without `playerId` it only watches. */
 export interface SocketData {
   roomCode?: string;
   playerId?: PlayerId;

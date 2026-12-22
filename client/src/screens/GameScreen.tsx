@@ -1,6 +1,7 @@
 import {
   actingPlayerId,
   getPlayer,
+  type OwnableTile,
   type PublicGameState,
   type RoomState,
   type TradeOffer,
@@ -33,12 +34,13 @@ type Dialog =
   | { type: 'tile'; index: number }
   | { type: 'manage' }
   | { type: 'chat' }
-  | { type: 'trade'; counterTo: TradeOffer | null };
+  | { type: 'trade'; counterTo: TradeOffer | null; wanted?: OwnableTile };
 
 interface Props {
   game: PublicGameState;
   room: RoomState;
-  playerId: string;
+  /** `null` for someone who watches. */
+  playerId: string | null;
 }
 
 export function GameScreen({ game, room, playerId }: Props) {
@@ -57,17 +59,17 @@ export function GameScreen({ game, room, playerId }: Props) {
   const openTile = useCallback((index: number) => setDialog({ type: 'tile', index }), []);
   const openManage = () => setDialog({ type: 'manage' });
 
-  const me = getPlayer(game, playerId);
+  const me = playerId ? getPlayer(game, playerId) : null;
   const actingId = actingPlayerId(game);
-  const landInPlay = game.auction?.tileIndex ?? positions[actingId ?? playerId] ?? me.position;
-  const isPlaying = !me.bankrupt && game.status === 'active';
+  const landInPlay = game.auction?.tileIndex ?? positions[actingId ?? game.turn.playerId] ?? 0;
+  const isPlaying = me !== null && !me.bankrupt && game.status === 'active';
 
   return (
-    <main className="mx-auto flex max-w-[1800px] flex-col gap-3 p-2 lg:h-dvh lg:flex-row lg:justify-center lg:gap-4 lg:p-3">
-      <div className="mx-auto w-full max-w-[calc(100dvh-1rem)] shrink-0 lg:mx-0 lg:w-[min(calc(100dvh-1.5rem),calc(100vw-22rem))] lg:self-center">
+    <main className="mx-auto flex flex-col gap-3 p-2 lg:h-dvh lg:flex-row lg:justify-center lg:gap-3">
+      <div className="board-size mx-auto shrink-0 lg:mx-0 lg:self-center">
         <Board game={game} positions={positions} actingId={actingId} onOpenTile={openTile}>
-          <div className="relative flex size-full flex-col items-center gap-[2cqw] px-[2cqw] pt-[3cqw] [--die:clamp(30px,8cqw,76px)]">
-            <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-[3cqw] self-stretch">
+          <div className="relative flex size-full flex-col items-center gap-[2cqmin] px-[2cqmin] pt-[3cqmin] @2xl:pt-[9cqmin] [--die:clamp(30px,8cqmin,76px)]">
+            <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-[3cqmin] self-stretch">
               {game.auction && !busy ? (
                 <AuctionPanel game={game} auction={game.auction} playerId={playerId} onOpenTile={openTile} />
               ) : (
@@ -93,7 +95,7 @@ export function GameScreen({ game, room, playerId }: Props) {
       <LandBar game={game} index={landInPlay} onOpen={openTile} />
 
       <aside className="glass flex min-h-0 flex-col gap-3 rounded-2xl p-3 lg:min-w-0 lg:max-w-md lg:flex-1">
-        <Toolbar code={room.code} canLeaveFreely={!isPlaying} />
+        <Toolbar code={room.code} watching={room.watching} hasSeat={me !== null} canLeaveFreely={!isPlaying} />
         <div className="flex min-h-0 flex-col gap-3 lg:overflow-y-auto lg:p-0.5">
           <TradeOffers game={game} playerId={playerId} onCounter={(counterTo) => setDialog({ type: 'trade', counterTo })} />
           <PlayerList
@@ -129,25 +131,30 @@ export function GameScreen({ game, room, playerId }: Props) {
             </Button>
           </div>
         ) : (
-          me.bankrupt &&
           game.status === 'active' && (
-            <p className="rounded-xl bg-black/30 p-3 text-center">
-              {t('spectating')}
-            </p>
+            <p className="rounded-xl bg-black/30 p-3 text-center">{t(me ? 'spectating' : 'watching')}</p>
           )
         )}
         <VersionTag className="text-center text-xs!" />
       </aside>
 
-      {dialog?.type === 'tile' && <TileModal index={dialog.index} game={game} onClose={close} />}
-      {dialog?.type === 'manage' && isPlaying && <ManageDrawer game={game} playerId={playerId} onClose={close} />}
+      {dialog?.type === 'tile' && (
+        <TileModal
+          index={dialog.index}
+          game={game}
+          playerId={playerId}
+          onOffer={(wanted) => setDialog({ type: 'trade', counterTo: null, wanted })}
+          onClose={close}
+        />
+      )}
+      {dialog?.type === 'manage' && isPlaying && <ManageDrawer game={game} playerId={me.id} onClose={close} />}
       {dialog?.type === 'chat' && (
         <Modal title={t('chat')} variant="drawer" onClose={close}>
           <ChatPanel game={game} playerId={playerId} className="h-full" />
         </Modal>
       )}
       {dialog?.type === 'trade' && isPlaying && (
-        <TradeModal game={game} playerId={playerId} counterTo={dialog.counterTo} onClose={close} />
+        <TradeModal game={game} playerId={me.id} counterTo={dialog.counterTo} wanted={dialog.wanted} onClose={close} />
       )}
       {game.status === 'finished' && !busy && (
         <GameOver game={game} playerId={playerId} isHost={room.hostId === playerId} />

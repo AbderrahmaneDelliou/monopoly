@@ -51,6 +51,8 @@
 - [x] v1.2.0: owners named on the board, a drawing for every place, chat beside the board and in the waiting room
 - [x] v1.3.0: start bottom right, traditional mortgage interest, auctions and utility rents, larger lands that
   light up, stronger player colours, slower tokens with a speed choice, houses and hotels you can see
+- [x] v1.4.0: a wider and larger board, lands in one quiet colour with silhouettes, better houses and hotels,
+  watching without a seat, a log file for bug reports, offers from a land's card, 24 reactions, auctions from $50
 - [ ] Let a player take their seat back when the internet link changes mid-game
 - [x] The internet link and `host-game.cmd` work on a real Windows computer
 - [x] Put the game on Render: https://lanternport.onrender.com

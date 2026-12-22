@@ -1,20 +1,30 @@
 import { EMOTES } from '@lanternport/shared';
-import { Gauge, LogOut, Smile, Volume2, VolumeX } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { leaveRoom, sendEmote, toast } from '../lib/client.ts';
+import { Eye, FileDown, Gauge, LogOut, Smile, Volume2, VolumeX } from 'lucide-react';
+import { useState } from 'react';
+import { leaveRoom, saveLog, sendEmote, toast } from '../lib/client.ts';
 import { soundStore, toggleMute } from '../lib/sound.ts';
 import { SPEED_NAME, nextSpeed, speedStore } from '../lib/speed.ts';
 import { useStore } from '../lib/store.ts';
 import { Button } from '../ui/Button.tsx';
 import { LanguagePicker } from '../ui/LanguagePicker.tsx';
 import { Modal } from '../ui/Modal.tsx';
+import { Popover } from '../ui/Popover.tsx';
 import { EMOTE_CHAR } from '../ui/theme.ts';
 import { useT } from '../lib/language.ts';
 
 const ICON_BUTTON =
-  'grid size-10 cursor-pointer place-items-center rounded-lg text-mist transition hover:bg-white/10 hover:text-paper';
+  'grid h-10 w-8 cursor-pointer place-items-center rounded-lg text-mist transition hover:bg-white/10 hover:text-paper';
 
-export function Toolbar({ code, canLeaveFreely }: { code: string; canLeaveFreely: boolean }) {
+interface Props {
+  code: string;
+  /** How many people watch without a seat. */
+  watching: number;
+  /** False for someone who only watches. */
+  hasSeat: boolean;
+  canLeaveFreely: boolean;
+}
+
+export function Toolbar({ code, watching, hasSeat, canLeaveFreely }: Props) {
   const t = useT();
   const muted = useStore(soundStore, (state) => state.muted);
   const speed = useStore(speedStore, (state) => state.speed);
@@ -22,13 +32,18 @@ export function Toolbar({ code, canLeaveFreely }: { code: string; canLeaveFreely
   const [confirming, setConfirming] = useState(false);
 
   return (
-    <div className="flex items-center justify-between">
-      <p className="font-display text-lg font-bold">
-        {t('room')} <span className="tracking-widest text-lamp">{code}</span>
+    <div className="flex flex-wrap items-center justify-between">
+      <p className="flex items-center gap-1.5 font-display text-lg font-bold">
+        <span className="tracking-widest text-lamp" aria-label={`${t('room')} ${code}`}>{code}</span>
+        {watching > 0 && (
+          <span title={t('watchers', { count: watching })} className="flex items-center gap-1 text-sm text-mist tabular-nums">
+            <Eye size={16} aria-label={t('watchers', { count: watching })} /> {watching}
+          </span>
+        )}
       </p>
       <div className="flex">
-        <LanguagePicker iconOnly />
-        <EmoteMenu />
+        <LanguagePicker short />
+        {hasSeat && <EmoteMenu />}
         <button
           type="button"
           onClick={() => toast({ key: 'speed', params: { speed: { key: SPEED_NAME[nextSpeed()] } } })}
@@ -40,6 +55,9 @@ export function Toolbar({ code, canLeaveFreely }: { code: string; canLeaveFreely
         </button>
         <button type="button" onClick={toggleMute} aria-pressed={muted} aria-label={t('mute')} title={t('mute')} className={ICON_BUTTON}>
           {muted ? <VolumeX size={20} /> : <Volume2 size={20} />}
+        </button>
+        <button type="button" onClick={saveLog} aria-label={t('saveLog')} title={t('saveLog')} className={ICON_BUTTON}>
+          <FileDown size={20} />
         </button>
         <button
           type="button"
@@ -66,47 +84,25 @@ export function Toolbar({ code, canLeaveFreely }: { code: string; canLeaveFreely
 
 function EmoteMenu() {
   const t = useT();
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: Event) => {
-      if (event instanceof KeyboardEvent ? event.key === 'Escape' : !ref.current?.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener('pointerdown', close);
-    document.addEventListener('keydown', close);
-    return () => {
-      document.removeEventListener('pointerdown', close);
-      document.removeEventListener('keydown', close);
-    };
-  }, [open]);
-
   return (
-    <div ref={ref} className="relative">
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={t('react')} title={t('react')} className={ICON_BUTTON}>
-        <Smile size={20} />
-      </button>
-      {open && (
-        <div className="absolute top-full end-0 z-20 mt-1 grid w-52 grid-cols-4 gap-1 rounded-xl border border-white/15 bg-night p-2 shadow-xl">
-          {EMOTES.map((emote) => (
-            <button
-              key={emote}
-              type="button"
-              aria-label={t.emote(emote)}
-              onClick={() => {
-                sendEmote(emote);
-                setOpen(false);
-              }}
-              className="grid aspect-square cursor-pointer place-items-center rounded-lg text-2xl hover:bg-white/10"
-            >
-              {EMOTE_CHAR[emote]}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+    <Popover label={t('react')} button={<Smile size={20} />} buttonClassName={ICON_BUTTON} panelClassName="grid w-68 max-w-[80vw] grid-cols-6 gap-0.5">
+      {(close) =>
+        EMOTES.map((emote) => (
+          <button
+            key={emote}
+            type="button"
+            aria-label={t.emote(emote)}
+            title={t.emote(emote)}
+            onClick={() => {
+              sendEmote(emote);
+              close();
+            }}
+            className="grid aspect-square cursor-pointer place-items-center rounded-lg text-2xl hover:bg-white/10"
+          >
+            {EMOTE_CHAR[emote]}
+          </button>
+        ))
+      }
+    </Popover>
   );
 }

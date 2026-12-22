@@ -50,8 +50,8 @@ function CurrentScreen() {
   const connection = useStore(clientStore, (state) => state.connection);
   const game = useStore(viewStore, (state) => state.game);
 
-  if (room && playerId && game) return <GameScreen game={game} room={room} playerId={playerId} />;
-  if (room && playerId) return <WaitingRoom room={room} playerId={playerId} />;
+  if (room && game) return <GameScreen game={game} room={room} playerId={playerId} />;
+  if (room) return <WaitingRoom room={room} playerId={playerId} />;
   if (restoring && connection !== 'offline') {
     // A free host may need up to a minute to wake up, so say what is going on.
     return (

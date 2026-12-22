@@ -70,6 +70,7 @@ export function showNow(game: PublicGameState | null, playerId: PlayerId | null)
         }
       : EMPTY,
   );
+  dismissedCardId = 0;
 }
 
 export function enqueue(game: PublicGameState): void {
@@ -97,8 +98,15 @@ export function stopShaking(): void {
   if (viewStore.get().shaking) viewStore.set({ shaking: false });
 }
 
+let dismissedCardId = 0;
+/** Ends the pause that gives everyone time to read a card. */
+let stopReading = () => {};
+
+/** Puts the card away. What it does happens anyway. */
 export function dismissCard(): void {
+  dismissedCardId = viewStore.get().card?.id ?? dismissedCardId;
   viewStore.set({ card: null });
+  stopReading();
 }
 
 async function run(): Promise<void> {
@@ -133,7 +141,7 @@ async function animate(next: PublicGameState, isCurrent: () => boolean): Promise
     if (move.viaCard && next.lastCard) {
       play('card');
       viewStore.set({ card: next.lastCard });
-      await wait(CARD_MS);
+      await Promise.race([wait(CARD_MS), new Promise<void>((resolve) => (stopReading = resolve))]);
     }
     await animateMove(move, isCurrent);
   }
@@ -161,7 +169,8 @@ async function animateMove({ playerId, from, to, mode }: Move, isCurrent: () => 
 
 function commit(game: PublicGameState): void {
   const { game: previous, card } = viewStore.get();
-  const drewCard = game.lastCard && game.lastCard.id !== previous?.lastCard?.id;
+  const isNew = game.lastCard && game.lastCard.id !== previous?.lastCard?.id;
+  const drewCard = isNew && game.lastCard?.id !== dismissedCardId;
   if (drewCard && card?.id !== game.lastCard?.id) play('card');
   playLogSounds(game, previous?.log.at(-1)?.id ?? 0);
   viewStore.set({

@@ -26,7 +26,7 @@ export function Modal({ title, onClose, children, variant = 'card', wide = false
   const shape =
     variant === 'drawer'
       ? 'drawer ms-auto me-0 my-0 h-dvh max-h-none w-full max-w-md rounded-s-2xl'
-      : `m-auto max-h-[92dvh] w-[calc(100%-1.5rem)] rounded-2xl ${wide ? 'max-w-3xl' : 'max-w-sm'}`;
+      : `m-auto max-h-[92dvh] w-[calc(100%-1.5rem)] rounded-2xl ${wide ? 'max-w-3xl' : 'max-w-md'}`;
 
   return (
     <dialog

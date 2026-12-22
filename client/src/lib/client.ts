@@ -13,14 +13,18 @@ import type {
   RoomState,
   SeatGrant,
   ShareInfo,
+  WatchGrant,
 } from '@lanternport/shared';
 import { enqueue, showNow } from './playback.ts';
+import { note, saveLogFile } from './report.ts';
 import {
   forgetSeat,
   releaseTabSeat,
-  saveSeat,
   savedSeats,
+  saveSeat,
+  saveTabWatch,
   tabSeat,
+  tabWatch,
   type SavedSeat,
 } from './session.ts';
 import { play } from './sound.ts';
@@ -51,6 +55,7 @@ interface ClientState {
   /** True until we know whether this tab already has a seat. */
   restoring: boolean;
   room: RoomState | null;
+  /** `null` in a room means that this tab only watches. */
   playerId: PlayerId | null;
   toasts: Toast[];
   emotes: EmoteBubble[];
@@ -91,11 +96,15 @@ export function toast(message: Message | string, tone: Toast['tone'] = 'info'): 
 function request<T>(send: (ack: Ack<T>) => void): Promise<Result<T>> {
   return new Promise((resolve) => {
     const timer = setTimeout(
-      () => resolve({ ok: false, error: { key: 'noAnswer' } }),
+      () => {
+        note('A request got no answer');
+        resolve({ ok: false, error: { key: 'noAnswer' } });
+      },
       REQUEST_TIMEOUT_MS,
     );
     send((result) => {
       clearTimeout(timer);
+      if (!result.ok) note(`Refused: ${JSON.stringify(result.error)}`);
       resolve(result);
     });
   });
@@ -144,6 +153,7 @@ function setAddress(code: string | null): void {
 
 function enterRoom({ playerId, sessionToken, room, game, chat }: SeatGrant): void {
   const name = room.players.find((player) => player.id === playerId)?.name ?? '';
+  saveTabWatch(null);
   saveSeat({ code: room.code, sessionToken, name });
   setAddress(room.code);
   showNow(game, playerId);
@@ -151,6 +161,7 @@ function enterRoom({ playerId, sessionToken, room, game, chat }: SeatGrant): voi
 }
 
 function exitRoom(): void {
+  saveTabWatch(null);
   setAddress(null);
   showNow(null, null);
   clientStore.set({ room: null, playerId: null, chat: [], restoring: false });
@@ -166,6 +177,21 @@ export async function joinRoom(code: string, profile: PlayerProfile): Promise<vo
   const result = await request<SeatGrant>((ack) => socket.emit('room:join', { code, profile }, ack));
   if (result.ok) enterRoom(result.data);
   else toast(result.error, 'error');
+}
+
+/** Follows a room without a seat. Also works while its game is going on. */
+export async function watchRoom(code: string): Promise<boolean> {
+  const result = await request<WatchGrant>((ack) => socket.emit('room:watch', code, ack));
+  if (!result.ok) {
+    toast(result.error, 'error');
+    return false;
+  }
+  const { room, game, chat } = result.data;
+  saveTabWatch(room.code);
+  setAddress(room.code);
+  showNow(game, null);
+  clientStore.set({ room, playerId: null, chat, restoring: false });
+  return true;
 }
 
 export async function resumeSeat(seat: SavedSeat, takeover: boolean): Promise<Result<SeatGrant>> {
@@ -186,7 +212,10 @@ export async function leaveRoom(): Promise<void> {
 
 async function restoreSeat(): Promise<void> {
   const own = tabSeat();
-  if (own) {
+  const watched = tabWatch();
+  if (watched) {
+    if ((await watchRoom(watched)) || !socket.connected) return;
+  } else if (own) {
     const result = await resumeSeat(own, true);
     if (result.ok) return;
     if (!socket.connected) return; // Dropped again. The next hello retries.
@@ -215,6 +244,18 @@ export const startGame = () => run((ack) => socket.emit('room:start', ack));
 export const rematch = () => run((ack) => socket.emit('room:rematch', ack));
 export const act = (action: GameAction) => run((ack) => socket.emit('game:action', action, ack));
 export const sendEmote = (emote: EmoteId) => void socket.emit('game:emote', emote);
+/** Saves a text file about the game and any problems, to send along with a bug report. */
+export async function saveLog(): Promise<void> {
+  const { room } = clientStore.get();
+  let record = 'Not in a room';
+  if (room) {
+    const result = await request<string>((ack) => socket.emit('game:record', ack));
+    record = result.ok ? result.data : `The server did not send it: ${result.error.key}`;
+  }
+  saveLogFile(['lanternport', room?.code, new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')].filter(Boolean).join('-'), record);
+  toast({ key: 'logSaved' });
+}
+
 export const sendChat = (text: string) => run((ack) => socket.emit('chat:send', text, ack));
 
 // --- Server events -------------------------------------------------------
@@ -233,6 +274,7 @@ socket.on('server:hello', ({ protocol }) => {
     clientStore.set({ connection: 'outdated', restoring: false });
     return;
   }
+  note('Connected');
   clientStore.set({ connection: 'online' });
   syncClock();
   void restoreSeat();
@@ -240,9 +282,13 @@ socket.on('server:hello', ({ protocol }) => {
 
 socket.on('server:share', (share) => clientStore.set({ share }));
 
-const onLost = () => clientStore.set({ connection: 'offline' });
+const onLost = (reason: string) => {
+  // Reconnecting fails again and again. Once is enough for the log.
+  if (clientStore.get().connection !== 'offline') note(`Connection lost: ${reason}`);
+  clientStore.set({ connection: 'offline' });
+};
 socket.on('disconnect', onLost);
-socket.on('connect_error', onLost);
+socket.on('connect_error', (error) => onLost(error.message));
 
 socket.on('room:state', (room) => {
   if (room.code !== clientStore.get().room?.code) return;

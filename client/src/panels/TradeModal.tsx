@@ -2,10 +2,10 @@ import {
   getPlayer,
   isEmptySide,
   tilesOwnedBy,
-  takeoverInterest,
   tradeBlocker,
   tradeTileBlocker,
   type Message,
+  type OwnableTile,
   type PublicGameState,
   type TradeOffer,
   type TradeSide,
@@ -26,15 +26,21 @@ interface Props {
   playerId: string;
   /** Set when answering an offer with a different one. */
   counterTo: TradeOffer | null;
+  /** Set when the offer is about buying this land from its owner. */
+  wanted?: OwnableTile;
   onClose: () => void;
 }
 
-export function TradeModal({ game, playerId, counterTo, onClose }: Props) {
+export function TradeModal({ game, playerId, counterTo, wanted, onClose }: Props) {
   const t = useT();
   const partners = game.players.filter((player) => player.id !== playerId && !player.bankrupt);
-  const [partnerId, setPartnerId] = useState(counterTo?.fromId ?? partners[0]?.id ?? '');
-  const [give, setGive] = useState(counterTo?.receive ?? EMPTY);
-  const [receive, setReceive] = useState(counterTo?.give ?? EMPTY);
+  const [partnerId, setPartnerId] = useState(
+    counterTo?.fromId ?? (wanted && game.properties[wanted.index]?.ownerId) ?? partners[0]?.id ?? '',
+  );
+  const [give, setGive] = useState(
+    counterTo?.receive ?? (wanted ? { ...EMPTY, cash: Math.min(wanted.price, getPlayer(game, playerId).cash) } : EMPTY),
+  );
+  const [receive, setReceive] = useState(counterTo?.give ?? (wanted ? { ...EMPTY, tiles: [wanted.index] } : EMPTY));
   const [pending, setPending] = useState(false);
 
   const partner = partners.find((player) => player.id === partnerId);
@@ -50,10 +56,6 @@ export function TradeModal({ game, playerId, counterTo, onClose }: Props) {
     isEmptySide(give) && isEmptySide(receive)
       ? ({ key: 'pickSwap' } satisfies Message)
       : tradeBlocker(game, { fromId: playerId, toId: partnerId, give, receive });
-  const interest = [
-    { player: getPlayer(game, playerId), amount: takeoverInterest(game, receive.tiles) },
-    { player: partner, amount: takeoverInterest(game, give.tiles) },
-  ].filter(({ amount }) => amount > 0);
 
   const send = async () => {
     setPending(true);
@@ -91,11 +93,6 @@ export function TradeModal({ game, playerId, counterTo, onClose }: Props) {
         <SideEditor title={t('youGive')} game={game} ownerId={playerId} side={give} onChange={setGive} />
         <SideEditor title={t('playerGives', { player: partner.name })} game={game} ownerId={partnerId} side={receive} onChange={setReceive} />
       </div>
-      {interest.map(({ player, amount }) => (
-        <p key={player.id} className="mt-3 text-sm text-lamp">
-          {t('tradeInterest', { player: player.name, amount: { money: amount } })}
-        </p>
-      ))}
       <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
         {problem && <p className="text-sm text-mist">{t.message(problem)}</p>}
         <Button tone="primary" disabled={pending || problem !== null} onClick={send}>

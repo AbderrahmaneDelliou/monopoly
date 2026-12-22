@@ -14,6 +14,9 @@
   --color-lamp-bright: #ffdb85;
   --color-alarm: #ef7a5f;
   --color-lamp-deep: #a9812c;
+  /* A land on the board, and the lines between lands. */
+  --color-tile: #f4f1e6;
+  --color-tile-line: #0a1614;
   --color-glass: rgb(24 52 46 / 0.86);
   --color-control: rgb(255 255 255 / 0.12);
   --color-control-hover: rgb(255 255 255 / 0.2);
@@ -25,9 +28,21 @@
   --color-water: #174a4b;
 }
 
+/* The lines between lands, and their corners. */
+:root {
+  --tile-gap: max(1.5px, 0.25cqmin);
+  --tile-round: 5%;
+}
+
 /* Brassgate, the city edition: a slate blue table under a light board. */
 [data-edition='city'],
 [data-edition='city'] :is(dialog, .on-table) {
+  /* The one colour of the whole board: lands, corners and middle. Change it here. */
+  --color-board: #e9e0d1;
+  --color-tile: var(--color-board);
+  --color-tile-line: #6f6a60;
+  --tile-gap: 1px;
+  --tile-round: 0;
   --color-night: #141c28;
   --color-felt: #26384f;
   --color-felt-light: #35506f;
@@ -49,11 +64,11 @@
 
 /* The open middle and the corners, where text is dark on light. */
 [data-edition='city'] .board-light {
-  --color-felt: #dbe6ef;
-  --color-felt-light: #edf3f7;
+  --color-felt: var(--color-board);
+  --color-felt-light: var(--color-board);
   --color-paper: #1b2836;
   --color-ink: #ffffff;
-  --color-mist: #4b5c6d;
+  --color-mist: #4f5661;
   --color-lamp: #ad4319;
   --color-lamp-bright: #c4501f;
   --color-lamp-deep: #742a0d;
@@ -61,9 +76,9 @@
   --color-control: rgb(27 40 54 / 0.12);
   --color-control-hover: rgb(27 40 54 / 0.2);
   --color-well: rgb(255 255 255 / 0.78);
-  --color-scenery: #c3d3e0;
-  --color-window: #d8e4ed;
-  --color-window-lit: #f7d488;
+  --color-scenery: color-mix(in srgb, var(--color-board), #6b5f4c 16%);
+  --color-window: color-mix(in srgb, var(--color-board), #6b5f4c 5%);
+  --color-window-lit: #f3d9a0;
   color: var(--color-paper);
 }
 
@@ -74,6 +89,29 @@
   --color-scenery: #0f2a25;
   --color-window: #1d463d;
   --color-window-lit: #f3c969;
+}
+
+/* As large as the window allows. The board is wider than high, so that names fit on the lands. */
+.board-size {
+  width: 100%;
+  max-width: calc(100dvh - 1rem);
+  aspect-ratio: 6 / 7;
+}
+
+@media (width >= 40rem) {
+  .board-size {
+    aspect-ratio: 1;
+  }
+}
+
+@media (width >= 64rem) {
+  .board-size {
+    --room: calc(100vw - 22.5rem);
+    width: min(var(--room), (100dvh - 1rem) * 1.32);
+    max-width: none;
+    height: min(100dvh - 1rem, var(--room) * 1.05);
+    aspect-ratio: auto;
+  }
 }
 
 html {

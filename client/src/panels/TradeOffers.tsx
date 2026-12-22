@@ -1,7 +1,6 @@
 import {
   getPlayer,
   isEmptySide,
-  takeoverInterest,
   type PublicGameState,
   type TradeOffer,
   type TradeSide,
@@ -16,7 +15,7 @@ import { useT } from '../lib/language.ts';
 
 interface Props {
   game: PublicGameState;
-  playerId: string;
+  playerId: string | null;
   onCounter: (trade: TradeOffer) => void;
 }
 
@@ -33,7 +32,7 @@ export function TradeOffers({ game, playerId, onCounter }: Props) {
           exit={{ opacity: 0, height: 0 }}
           className="shrink-0 overflow-hidden"
         >
-          <OfferCard game={game} trade={trade} playerId={playerId} incoming={trade.toId === playerId} onCounter={onCounter} />
+          <OfferCard game={game} trade={trade} incoming={trade.toId === playerId} onCounter={onCounter} />
         </motion.div>
       ))}
     </AnimatePresence>
@@ -54,12 +53,11 @@ function describe(side: TradeSide, t: Translator): string {
 interface CardProps {
   game: PublicGameState;
   trade: TradeOffer;
-  playerId: string;
   incoming: boolean;
   onCounter: (trade: TradeOffer) => void;
 }
 
-function OfferCard({ game, trade, playerId, incoming, onCounter }: CardProps) {
+function OfferCard({ game, trade, incoming, onCounter }: CardProps) {
   const t = useT();
   const [pending, setPending] = useState(false);
   const other = getPlayer(game, incoming ? trade.fromId : trade.toId);
@@ -81,19 +79,6 @@ function OfferCard({ game, trade, playerId, incoming, onCounter }: CardProps) {
         <dt className="text-ink/65">{t('youGive')}</dt>
         <dd className="font-semibold">{describe(incoming ? trade.receive : trade.give, t)}</dd>
       </dl>
-      {[
-        { player: getPlayer(game, playerId), tiles: incoming ? trade.give.tiles : trade.receive.tiles },
-        { player: other, tiles: incoming ? trade.receive.tiles : trade.give.tiles },
-      ].map(({ player, tiles }) => {
-        const amount = takeoverInterest(game, tiles);
-        return (
-          amount > 0 && (
-            <p key={player.id} className="mt-1.5 text-sm text-ink/75">
-              {t('tradeInterest', { player: player.name, amount: { money: amount } })}
-            </p>
-          )
-        );
-      })}
       <div className="mt-2.5 flex gap-1.5">
         {incoming ? (
           <>

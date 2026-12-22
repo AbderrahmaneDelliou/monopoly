@@ -1,9 +1,9 @@
 import {
   AUCTION_EXTEND_SECONDS,
-  AUCTION_MIN_INCREMENT,
   AUCTION_SECONDS,
   getPlayer,
   getProperty,
+  minimumBid,
 } from '@lanternport/shared';
 import type { GameState, Player, PlayerId } from '@lanternport/shared';
 import { activePlayers, assertRule, log, type EngineContext } from './context.ts';
@@ -31,11 +31,8 @@ export function placeBid(
   assertRule(ctx.now < auction.endsAt, 'auctionClosed');
   assertRule(auction.activeBidderIds.includes(player.id), 'leftAuction');
   assertRule(auction.highestBidderId !== player.id, 'alreadyHighest');
-  assertRule(
-    amount >= auction.highestBid + AUCTION_MIN_INCREMENT,
-    'bidAtLeast',
-    { amount: { money: auction.highestBid + AUCTION_MIN_INCREMENT } },
-  );
+  const minimum = minimumBid(auction);
+  assertRule(amount >= minimum, 'bidAtLeast', { amount: { money: minimum } });
   assertRule(amount <= player.cash, 'notEnoughCash');
 
   auction.highestBid = amount;

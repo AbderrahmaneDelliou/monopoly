@@ -238,6 +238,7 @@ export type LogKind =
   | 'salary'
   | 'buy'
   | 'rent'
+  | 'noRent'
   | 'fine'
   | 'income'
   | 'card'

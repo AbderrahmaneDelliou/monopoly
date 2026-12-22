@@ -4,7 +4,7 @@ import {
   type PublicGameState,
 } from '@lanternport/shared';
 import { motion } from 'framer-motion';
-import { leaveRoom, rematch } from '../lib/client.ts';
+import { leaveRoom, rematch, saveLog } from '../lib/client.ts';
 import { Scene } from '../art/Scene.tsx';
 import { Button } from '../ui/Button.tsx';
 import { TokenDisc } from '../ui/TokenDisc.tsx';
@@ -18,7 +18,7 @@ const LANTERNS = [
 
 interface Props {
   game: PublicGameState;
-  playerId: string;
+  playerId: string | null;
   isHost: boolean;
 }
 
@@ -67,8 +67,9 @@ export function GameOver({ game, playerId, isHost }: Props) {
             </li>
           ))}
         </ol>
-        <div className="mt-6 flex justify-center gap-2">
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
           <Button onClick={leaveRoom}>{t('leave')}</Button>
+          <Button onClick={saveLog}>{t('saveLog')}</Button>
           {isHost ? (
             <Button tone="primary" onClick={rematch}>{t('playAgain')}</Button>
           ) : (

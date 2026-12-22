@@ -23,6 +23,14 @@ const DIRECTION: Record<Side, string> = {
   bottom: 'flex-col',
 };
 
+/** The picture next to the words on the long tiles at the sides, above or below them on the others. */
+const FACE: Record<Side, string> = {
+  left: 'flex-col gap-[4%] px-[4%] @2xl:flex-row',
+  right: 'flex-col gap-[4%] px-[4%] @2xl:flex-row',
+  top: 'flex-col-reverse gap-[6%] px-[3%]',
+  bottom: 'flex-col gap-[6%] px-[3%]',
+};
+
 /** Lit lands grow towards the middle, so they stay on the board. */
 const ORIGIN: Record<Side, string> = {
   left: 'origin-left',
@@ -31,7 +39,7 @@ const ORIGIN: Record<Side, string> = {
   bottom: 'origin-bottom',
 };
 const LIT_EASE = 'transition-transform duration-150';
-const SPOTLIT = `${LIT_EASE} z-10 scale-150 shadow-[0_0_0_0.45cqw_var(--color-lamp),0_1cqw_2.5cqw_rgb(0_0_0/0.6)]`;
+const SPOTLIT = `${LIT_EASE} z-10 scale-150 shadow-[0_0_0_0.45cqmin_var(--color-lamp),0_1cqmin_2.5cqmin_rgb(0_0_0/0.6)]`;
 
 /** Words longer than this need smaller letters on the narrow tiles along the top and bottom. */
 const NARROW_TILE_LETTERS = 9;
@@ -71,12 +79,12 @@ export const BoardTile = memo(function BoardTile({ tile, edition, property, owne
         {...spotlight(tile.index)}
         onClick={() => onOpen(tile.index)}
         style={{ gridRow: row, gridColumn: column }}
-        className={`board-light flex cursor-pointer flex-col items-center justify-center gap-[4%] rounded-[6%] bg-felt-light p-[4%] text-center font-display leading-tight font-bold text-paper ${ORIGIN[side]} ${spotlit ? SPOTLIT : LIT_EASE}`}
+        className={`board-light flex cursor-pointer flex-col items-center justify-center gap-[4%] rounded-(--tile-round) bg-felt-light p-[4%] text-center font-display leading-tight font-bold text-paper ${ORIGIN[side]} ${spotlit ? SPOTLIT : LIT_EASE}`}
       >
-        <Picture edition={edition} index={tile.index} className="min-h-0 w-[86%] flex-1" />
-        <span className="hidden text-[1.6cqw] @2xl:block">{t.tile(tile.index)}</span>
+        <Picture edition={edition} index={tile.index} className="h-[42%] w-[70%]" />
+        <span className="hidden text-[1.75cqmin] @2xl:block">{t.tile(tile.index)}</span>
         {tile.kind === 'jackpot' && jackpot !== null && (
-          <span className="text-[max(9px,1.4cqw)] text-lamp tabular-nums">{t.money(jackpot)}</span>
+          <span className="text-[max(9px,1.4cqmin)] text-lamp tabular-nums">{t.money(jackpot)}</span>
         )}
       </button>
     );
@@ -91,39 +99,43 @@ export const BoardTile = memo(function BoardTile({ tile, edition, property, owne
       style={{
         gridRow: row,
         gridColumn: column,
-        backgroundColor: owner && `color-mix(in srgb, ${PLAYER_HEX[owner.color]} 30%, var(--color-paper))`,
+        backgroundColor: owner && `color-mix(in srgb, ${PLAYER_HEX[owner.color]} 16%, var(--color-tile))`,
       }}
-      className={`relative flex min-h-0 min-w-0 cursor-pointer overflow-hidden rounded-[5%] bg-paper text-ink ${DIRECTION[side]} ${ORIGIN[side]} ${spotlit ? SPOTLIT : LIT_EASE}`}
+      className={`relative flex min-h-0 min-w-0 cursor-pointer overflow-hidden rounded-(--tile-round) bg-tile text-ink ${DIRECTION[side]} ${ORIGIN[side]} ${spotlit ? SPOTLIT : LIT_EASE}`}
     >
-      {'price' in tile && (
+      {tile.kind === 'property' && (
         <span
-          className={`flex shrink-0 items-center justify-center ${isSideways ? 'h-full w-[21%] flex-col' : 'h-[21%] w-full'}`}
+          className={`flex shrink-0 items-center justify-center ${isSideways ? 'h-full w-[17%] flex-col' : 'h-[20%] w-full'}`}
           style={{ backgroundColor: tileColor(tile) }}
         >
           <StripContent tile={tile} buildings={property?.buildings ?? 0} />
         </span>
       )}
-      <span
-        className={`flex min-h-0 min-w-0 flex-1 items-center gap-[3%] text-center ${side === 'top' ? 'flex-col-reverse' : 'flex-col'}`}
-      >
+      <span className={`flex min-h-0 min-w-0 flex-1 items-center text-center ${side === 'top' ? 'flex-col-reverse' : 'flex-col'}`}>
         <span
-          className={`flex min-h-0 w-full flex-1 items-center gap-[4%] px-[2%] py-[3%] ${side === 'top' ? 'flex-col-reverse' : 'flex-col'} ${property?.mortgaged ? 'opacity-35' : ''}`}
+          className={`flex min-h-0 w-full flex-1 items-center justify-center ${FACE[side]} ${property?.mortgaged ? 'opacity-35' : ''}`}
         >
-          <Picture edition={edition} index={tile.index} className="min-h-0 w-full flex-1" />
-          <span
-            className={`hidden leading-none font-bold tracking-[-0.01em] wrap-anywhere hyphens-auto @2xl:block ${hasLongWord && !isSideways ? 'text-[max(9.5px,1.2cqw)]' : 'text-[max(10px,1.4cqw)]'}`}
-          >
-            {t.tile(tile.index)}
+          <Picture
+            edition={edition}
+            index={tile.index}
+            className={isSideways ? 'w-[70%] shrink-0 @2xl:w-[30%]' : 'h-[55%] w-[80%] shrink-0 @2xl:h-[34%] @2xl:w-[66%]'}
+          />
+          <span className={`flex min-w-0 items-center gap-[0.5cqmin] ${isSideways ? 'flex-col @2xl:flex-1' : side === 'top' ? 'flex-col-reverse' : 'flex-col'}`}>
+            <span
+              className={`hidden max-w-full leading-[1.05] font-bold tracking-[-0.01em] @2xl:block ${hasLongWord ? 'wrap-anywhere hyphens-auto' : ''} ${hasLongWord && !isSideways ? 'text-[max(9.5px,1.4cqmin)]' : 'text-[max(10px,1.6cqmin)]'}`}
+            >
+              {t.tile(tile.index)}
+            </span>
+            {price !== null && !owner && (
+              <span className="hidden text-[max(9px,1.5cqmin)] leading-none tabular-nums @2xl:block">{t.money(price)}</span>
+            )}
           </span>
-          {price !== null && !owner && (
-            <span className="text-[max(9px,1.45cqw)] leading-none font-bold tabular-nums">{t.money(price)}</span>
-          )}
         </span>
         {owner && <OwnerPlate owner={owner} />}
       </span>
       {property?.mortgaged && (
         <span className="absolute inset-0 grid place-items-center">
-          <span className="-rotate-12 rounded bg-ink px-[0.5cqw] text-[max(7px,1cqw)] font-bold text-paper">
+          <span className="-rotate-12 rounded bg-ink px-[0.5cqmin] text-[max(7px,1cqmin)] font-bold text-paper">
             <span className="hidden @2xl:inline">{t('mortgaged')}</span>
             <span className="@2xl:hidden">{t('mortgagedShort')}</span>
           </span>
@@ -138,7 +150,7 @@ function OwnerPlate({ owner }: { owner: Player }) {
   const Token = TOKEN_ICON[owner.token];
   return (
     <span
-      className="flex w-full shrink-0 items-center justify-center gap-[3%] px-[2%] py-[max(1px,0.2cqw)] text-[max(9.5px,1.25cqw)] leading-[1.25] tracking-[-0.02em] font-extrabold text-ink"
+      className="flex w-full shrink-0 items-center justify-center gap-[3%] px-[2%] py-[max(1px,0.2cqmin)] text-[max(9.5px,1.25cqmin)] leading-[1.25] tracking-[-0.02em] font-extrabold text-ink"
       style={{ backgroundColor: PLAYER_HEX[owner.color] }}
     >
       <Token aria-hidden strokeWidth={2.6} className="size-[1.15em] shrink-0" />
@@ -151,7 +163,7 @@ function StripContent({ tile, buildings }: { tile: Tile; buildings: number }) {
   if (tile.kind !== 'property') return null;
   if (buildings === 0) {
     return (
-      <span aria-hidden className="text-[max(8px,1.4cqw)] leading-none text-ink/80">
+      <span aria-hidden className="text-[max(8px,1.4cqmin)] leading-none text-ink/80">
         {DISTRICTS[tile.district].glyph}
       </span>
     );
@@ -160,7 +172,7 @@ function StripContent({ tile, buildings }: { tile: Tile; buildings: number }) {
   return Array.from({ length: isHotel ? 1 : buildings }, (_, i) => (
     // The key changes with the kind, so that a new hotel pops up too.
     <motion.span key={`${isHotel}${i}`} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 16 }}>
-      {isHotel ? <Hotel className="size-[max(10px,2.5cqw)]" /> : <House className="size-[max(6px,1.55cqw)]" />}
+      {isHotel ? <Hotel className="size-[max(11px,2.7cqmin)]" /> : <House className="size-[max(7px,1.8cqmin)]" />}
     </motion.span>
   ));
 }

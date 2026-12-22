@@ -4,6 +4,7 @@ import {
   CHAT_MAX_LENGTH,
   EDITION_IDS,
   EMOTES,
+  ERROR_REPORT_MAX_LENGTH,
   NAME_MAX_LENGTH,
   PLAYER_COLORS,
   ROOM_CODE_LENGTH,
@@ -89,5 +90,6 @@ export const chatSchema = z
   .transform((text) => text.replace(/\s+/g, ' ').trim())
   .pipe(z.string().min(1).max(CHAT_MAX_LENGTH));
 export const emoteSchema = z.enum(EMOTES);
+export const errorReportSchema = z.string().min(1).max(ERROR_REPORT_MAX_LENGTH);
 export const playerIdSchema = id;
 export const readySchema = z.boolean();

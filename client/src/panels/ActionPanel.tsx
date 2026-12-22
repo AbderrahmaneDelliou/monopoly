@@ -19,7 +19,7 @@ import { useT } from '../lib/language.ts';
 
 interface Props {
   game: PublicGameState;
-  playerId: string;
+  playerId: string | null;
   busy: boolean;
   onManage: () => void;
   onOpenTile: (index: number) => void;
@@ -34,9 +34,9 @@ export function ActionPanel({ game, playerId, busy, onManage, onOpenTile }: Prop
   const isMine = actingId === playerId;
 
   return (
-    <div className="flex w-full flex-col items-center gap-[2.2cqw] text-center">
+    <div className="flex w-full flex-col items-center gap-[2.2cqmin] text-center">
       <div className="flex items-center gap-2">
-        <h2 className="font-display text-[clamp(1.05rem,3.6cqw,2rem)] leading-tight font-extrabold text-balance">
+        <h2 className="font-display text-[clamp(1.05rem,3.6cqmin,2rem)] leading-tight font-extrabold text-balance">
           {isMine ? t('yourTurn') : t('playersTurn', { player: acting.name })}
         </h2>
         {!busy && <Countdown deadline={game.turn.deadline} />}
@@ -45,7 +45,7 @@ export function ActionPanel({ game, playerId, busy, onManage, onOpenTile }: Prop
       <div className="flex min-h-22 flex-col items-center justify-start gap-2">
         {!busy &&
           (isMine ? (
-            <OwnActions game={game} playerId={playerId} onManage={onManage} onOpenTile={onOpenTile} />
+            <OwnActions game={game} playerId={actingId} onManage={onManage} onOpenTile={onOpenTile} />
           ) : (
             <p className="text-mist">{describeWait(game, t)}</p>
           ))}
@@ -68,7 +68,7 @@ function describeWait(game: PublicGameState, t: Translator): string {
   }
 }
 
-function OwnActions({ game, playerId, onManage, onOpenTile }: Omit<Props, 'busy'>) {
+function OwnActions({ game, playerId, onManage, onOpenTile }: Omit<Props, 'busy' | 'playerId'> & { playerId: string }) {
   const t = useT();
   const [pending, setPending] = useState(false);
   const [confirming, setConfirming] = useState(false);

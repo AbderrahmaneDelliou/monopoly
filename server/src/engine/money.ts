@@ -36,7 +36,7 @@ export function charge(state: GameState, ctx: EngineContext, debt: Debt): void {
   }
 }
 
-/** A new owner of mortgaged property owes the bank the interest at once. The mortgage itself stays. */
+/** Whoever takes over a bankrupt player's mortgaged property owes the bank the interest at once. */
 export function chargeTakeover(
   state: GameState,
   ctx: EngineContext,

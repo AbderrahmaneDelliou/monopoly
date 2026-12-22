@@ -138,6 +138,21 @@ describe('rent', () => {
     const game = new TestGame().give('b', 3);
     game.property(3).mortgaged = true;
     expect(game.roll('a', 1, 2).player('a').cash).toBe(1500);
+    expect(game.state.log.at(-1)).toMatchObject({ kind: 'noRent', playerId: 'a', targetId: 'b' });
+  });
+
+  it('pays the owner of Cloudnine Internet, however the visitor got there', () => {
+    const cloudnine = 25;
+    const visit = (setUp: (game: TestGame) => void) => {
+      const game = new TestGame(3, { edition: 'city' }).give('b', cloudnine);
+      game.player('a').position = 18;
+      setUp(game);
+      return game.roll('a', 3, 4).player('b').cash;
+    };
+    expect(visit(() => {})).toBe(1528);
+    expect(visit((game) => game.give('b', 15))).toBe(1570);
+    expect(visit((game) => (game.player('b').lockupTurns = 0))).toBe(1528);
+    expect(visit((game) => (game.property(cloudnine).mortgaged = true))).toBe(1500);
   });
 
   it('charges transit by lines owned, and utilities by the dice', () => {
@@ -277,18 +292,19 @@ describe('auctions', () => {
   const auction = () => new TestGame().roll('a', 1, 2).act('a', { type: 'decline' });
 
   it('sells to the last bidder standing', () => {
-    const game = auction().act('b', { type: 'bid', amount: 10 }).act('a', { type: 'bid', amount: 30 });
-    expect(() => game.act('b', { type: 'bid', amount: 30 })).toThrow('at least $31');
+    const game = auction().act('b', { type: 'bid', amount: 50 }).act('a', { type: 'bid', amount: 70 });
+    expect(() => game.act('b', { type: 'bid', amount: 71 })).toThrow('at least $80');
     game.act('b', { type: 'passAuction' }).act('c', { type: 'passAuction' });
     expect(game.property(3).ownerId).toBe('a');
-    expect(game.player('a').cash).toBe(1470);
+    expect(game.player('a').cash).toBe(1430);
     expect(game.phase).toBe('awaitingEndTurn');
   });
 
   it('closes when time runs out, and a late bid adds time', () => {
     const game = auction();
     game.now += 14_000;
-    game.act('c', { type: 'bid', amount: 10 });
+    expect(() => game.act('c', { type: 'bid', amount: 49 })).toThrow('at least $50');
+    game.act('c', { type: 'bid', amount: 50 });
     game.now += 5_000;
     expect(advanceClock(game.state, game.context())).toBeNull();
     game.now += 3_000;
@@ -331,22 +347,12 @@ describe('trades', () => {
     expect(game.state.trades).toHaveLength(0);
   });
 
-  it('makes the new owner pay ten percent interest on mortgaged property at once', () => {
+  it('hands over mortgaged property without a fee, and it stays mortgaged', () => {
     const game = offer().act('b', { type: 'mortgage', tileIndex: 39 });
     game.act('b', { type: 'acceptTrade', tradeId: game.state.trades[0]!.id });
     expect(game.property(39)).toMatchObject({ ownerId: 'a', mortgaged: true });
-    expect(game.player('a').cash).toBe(1500 - 300 - 21);
+    expect(game.player('a').cash).toBe(1500 - 300);
     expect(game.player('b').cash).toBe(1500 + 210 + 300);
-  });
-
-  it('refuses a trade when the interest cannot be paid', () => {
-    const game = new TestGame().give('b', 39);
-    game.property(39).mortgaged = true;
-    game.player('a').cash = 20;
-    const propose = (cash: number) =>
-      game.act('a', { type: 'proposeTrade', toId: 'b', give: EMPTY, receive: { ...EMPTY, cash, tiles: [39] } });
-    expect(() => propose(0)).toThrow('interest');
-    expect(propose(1).state.trades).toHaveLength(1);
   });
 
   it('replaces the offer with a counter-offer going the other way', () => {

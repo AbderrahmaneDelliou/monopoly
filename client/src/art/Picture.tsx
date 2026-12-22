@@ -1,7 +1,8 @@
 import { EDITIONS, type DeckId, type EditionId } from '@lanternport/shared';
+import { useId } from 'react';
 import { CITY_PICTURES } from './city.ts';
 import { HARBOUR_PICTURES } from './harbour.ts';
-import { PAINT, PICTURE_SIZE, type Shape } from './shapes.ts';
+import { PICTURE_SIZE, type Shape } from './shapes.ts';
 
 const PICTURES: Record<EditionId, Record<number, readonly Shape[]>> = {
   harbour: HARBOUR_PICTURES,
@@ -15,17 +16,23 @@ interface Props {
   className?: string;
 }
 
-/** The drawing that belongs to a place. Only decoration: the name is always written next to it. */
+/** The silhouette that belongs to a place, in the text colour. Only decoration: the name is always next to it. */
 export function Picture({ edition, index, className = '' }: Props) {
+  const maskId = useId();
+  const { width, height } = PICTURE_SIZE;
   return (
-    <svg aria-hidden viewBox={`0 0 ${PICTURE_SIZE.width} ${PICTURE_SIZE.height}`} className={className}>
-      {PICTURES[edition][index]?.map(([paint, path, line], i) =>
-        line ? (
-          <path key={i} d={path} fill="none" stroke={PAINT[paint]} strokeWidth={line} strokeLinecap="round" strokeLinejoin="round" />
-        ) : (
-          <path key={i} d={path} fill={PAINT[paint]} />
-        ),
-      )}
+    <svg aria-hidden viewBox={`0 0 ${width} ${height}`} className={className}>
+      <mask id={maskId} maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={height}>
+        {PICTURES[edition][index]?.map(([ink, path, line], i) => {
+          const paint = ink === 'fill' ? '#fff' : '#000';
+          return line ? (
+            <path key={i} d={path} fill="none" stroke={paint} strokeWidth={line} strokeLinecap="round" strokeLinejoin="round" />
+          ) : (
+            <path key={i} d={path} fill={paint} />
+          );
+        })}
+      </mask>
+      <rect width={width} height={height} fill="currentColor" mask={`url(#${maskId})`} />
     </svg>
   );
 }

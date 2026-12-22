@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import {
-  AUCTION_MIN_INCREMENT,
   EDITIONS,
   HOTEL_LEVEL,
   HOTEL_SUPPLY,
@@ -10,7 +9,9 @@ import {
   actingPlayerId,
   boardOf,
   buildBlocker,
+  getTile,
   isOwnable,
+  minimumBid,
   tilesOwnedBy,
 } from '@lanternport/shared';
 import type { GameAction, GameState, HouseRules, PlayerId } from '@lanternport/shared';
@@ -52,6 +53,23 @@ function checkInvariants(state: GameState) {
   }
 }
 
+/** Whoever lands on somebody's land pays, owes, or is told why not. Never silently nothing. */
+function checkRent(before: GameState, after: GameState) {
+  if (after.rollCount === before.rollCount) return;
+  const lastSeen = before.log.at(-1)?.id ?? 0;
+  const news = after.log.filter(({ id }) => id > lastSeen);
+  for (const { playerId, to } of after.moves) {
+    const tile = getTile(before, to);
+    const ownerId = before.properties[to]?.ownerId;
+    if (!isOwnable(tile) || !ownerId || ownerId === playerId) continue;
+    const told = news.some(
+      ({ kind, playerId: payer, targetId }) =>
+        payer === playerId && targetId === ownerId && ['rent', 'debt', 'noRent'].includes(kind),
+    );
+    assert(told, `${playerId} landed on ${tile.name} of ${ownerId} without a word`);
+  }
+}
+
 function randomAction(state: GameState, random: () => number): [PlayerId, GameAction] {
   const ownable = ownableTiles(state);
   const pick = <T>(items: readonly T[]) => items[Math.floor(random() * items.length)]!;
@@ -61,7 +79,7 @@ function randomAction(state: GameState, random: () => number): [PlayerId, GameAc
     tiles: tilesOwnedBy(state, player.id).slice(0, 1).map((tile) => tile.index),
     releasePasses: 0,
   });
-  const bid = (state.auction?.highestBid ?? 0) + AUCTION_MIN_INCREMENT;
+  const bid = state.auction ? minimumBid(state.auction) : 0;
   return [
     player.id,
     pick<GameAction>([
@@ -113,8 +131,10 @@ function simulate(seed: number, rules: HouseRules) {
       if (lot !== undefined) attempt(acting, { type: 'build', tileIndex: lot });
     }
     if (random() < 0.0005) state = removePlayer(state, seats[seed % count]!.id, ctx);
+    const before = state;
     state = advanceClock(state, ctx) ?? (actingPlayerId(state) ? autoPlay(state, ctx) : state);
     checkInvariants(state);
+    checkRent(before, state);
   }
   return state;
 }

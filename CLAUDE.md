@@ -27,6 +27,7 @@ shared/src/constants.ts   Rule numbers, house rule defaults, tokens, colours
 shared/src/protocol.ts    Typed Socket.io events, both directions
 server/src/engine/        Pure game engine, see its README
 server/src/rooms/         Rooms, seats, reconnecting, input validation, socket events
+server/src/rooms/record.ts  Every move of a game as text, for bug reports
 server/src/host.ts        Passes the host's links on to players
 scripts/host.mjs          `npm run host`: install, build, server, links. Node built-ins only
 scripts/tunnel.mjs        Internet link: cloudflared (pinned version and checksums), then localhost.run
@@ -40,8 +41,9 @@ client/src/screens/       Home, waiting room, game, game over
 client/src/board/         Board, tiles, tokens, dice
 client/src/panels/        Actions, auction, trade, properties, players, chat with the game's events in it
 client/src/lib/spotlight.ts Lands that light up on the board and in the lists together
+client/src/lib/report.ts  Notes what went wrong in this browser, and saves the log file
 client/src/lib/speed.ts   How fast tokens move, chosen by each player
-client/src/art/           Every drawing: one picture per tile, and the town scenes
+client/src/art/           Every drawing: one silhouette per tile, buildings, and the town scenes
 ```
 
 `shared` has no build step. Vite, tsx and esbuild all read its TypeScript directly.
@@ -73,7 +75,18 @@ client/src/art/           Every drawing: one picture per tile, and the town scen
 
 The rules follow the traditional ones for this kind of game. Known differences: buildings go up only on your
 own turn, a shortage of houses is first come first served, auctions run on a clock, and the first player is
-random. The start is bottom right and play runs clockwise.
+random. By choice of the owner of this project: auctions open at $50 and rise by at least $10, and property that is
+mortgaged changes hands in a trade without the 10% fee (it is still due after a bankruptcy). The start is bottom right and play runs clockwise.
+
+## Problem reports
+
+Players can save a log file (the button is in the toolbar). It holds the errors of their browser and the record of the
+game: every action, what the game said, and all changes in money and property. Read it from the top and find the
+first line that is wrong. Problems also go to the server's console as `PROBLEM`, which Render keeps for a while.
+Never put tokens, chat or deck order in it. Landing on somebody's land must always say something: rent, debt or
+`logNoRent`. The simulated games check that.
+
+People who watch have no `playerId`: `null` in the client, absent in `socket.data`. They get `PublicGameState` only.
 
 ## Editions
 
@@ -102,7 +115,8 @@ copies that `server/src/static.ts` sends. Dice start moving on the click, before
 
 ## Original content
 
-Pictures are lists of coloured shapes, drawn for this game. Tiles put the owner's name where the price was.
+Pictures are silhouettes in the text colour: lists of shapes that add (`fill`) or take away (`cut`), drawn for this
+game. Tiles put the owner's name where the price was.
 
 Every edition is its own. Its name, place names, prices, layout, card text, tokens and art are
 original. Do not bring in names, card wording, artwork or mascots from any published board game.
@@ -111,6 +125,9 @@ Terms in code follow the harbour edition: *Lockup* is jail, a *release pass* get
 *Turn of the Tide* (`tide`) and *Town Notice* (`town`) are the two card decks.
 
 ## Design
+
+The city board has one colour, `--color-board` in `client/src/index.css`. Lands, corners and middle all use it, and thin
+lines (`--color-tile-line`) part them. Keep cards calm: district strip, owner's colour, one dark silhouette.
 
 Dark slate and emerald felt table, warm lamplight yellow as the single accent, off-white property
 cards. Bricolage Grotesque for headings, Figtree for text, both self-hosted. Theme tokens are in

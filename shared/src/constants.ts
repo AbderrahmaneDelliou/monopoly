@@ -3,7 +3,7 @@ import type { HouseRules } from './types.ts';
 export const GAME_NAME = 'Lanternport';
 
 /** Bump whenever the socket contract changes in a way an older client cannot handle. */
-export const PROTOCOL_VERSION = 6;
+export const PROTOCOL_VERSION = 7;
 
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 8;
@@ -20,15 +20,17 @@ export const HOTEL_SUPPLY = 12;
 export const HOTEL_LEVEL = 5;
 
 /**
- * Added to the mortgage value when a mortgage is lifted. A new owner of mortgaged property also pays it
- * once, straight away. A whole percentage, to avoid rounding errors. */
+ * Added to the mortgage value when a mortgage is lifted. Whoever takes over a
+ * bankrupt player's mortgaged property also pays it once. A whole percentage, to avoid rounding errors.
+ */
 export const MORTGAGE_INTEREST_PERCENT = 10;
 
 /** Time to place the first bid. */
 export const AUCTION_SECONDS = 15;
 /** A bid always leaves the others at least this long to answer. */
 export const AUCTION_EXTEND_SECONDS = 8;
-export const AUCTION_MIN_INCREMENT = 1;
+export const AUCTION_OPENING_BID = 50;
+export const AUCTION_MIN_INCREMENT = 10;
 
 export const MAX_OPEN_TRADES = 3;
 export const LOG_LIMIT = 80;
@@ -39,6 +41,9 @@ export const CHAT_LIMIT = 100;
 /** One player may send this many messages within this many milliseconds. */
 export const CHAT_BURST = 5;
 export const CHAT_BURST_MS = 6000;
+/** People who may watch one room without a seat. */
+export const MAX_WATCHERS = 20;
+export const ERROR_REPORT_MAX_LENGTH = 2000;
 
 export const ROOM_CODE_LENGTH = 4;
 /** Letters only, without I and O, so codes survive being read aloud. */
@@ -88,4 +93,8 @@ export const TOKENS = [
   'newspaper',
 ] as const;
 
-export const EMOTES = ['wave', 'laugh', 'gasp', 'cry', 'fire', 'clap', 'think', 'deal'] as const;
+export const EMOTES = [
+  'wave', 'laugh', 'gasp', 'cry', 'fire', 'clap', 'think', 'deal',
+  'thumbsUp', 'thumbsDown', 'heart', 'party', 'cool', 'angry', 'sweat', 'sleep',
+  'money', 'broke', 'luck', 'rocket', 'crown', 'eyes', 'please', 'skull',
+] as const;

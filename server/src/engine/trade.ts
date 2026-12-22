@@ -6,7 +6,6 @@ import {
 } from '@lanternport/shared';
 import type { GameState, Player, PlayerId, TradeSide } from '@lanternport/shared';
 import { assertAllowed, assertRule, log, type EngineContext } from './context.ts';
-import { chargeTakeover } from './money.ts';
 
 export function proposeTrade(
   state: GameState,
@@ -80,8 +79,6 @@ export function acceptTrade(
   const from = getPlayer(state, trade.fromId);
   handOver(state, from, player, trade.give);
   handOver(state, player, from, trade.receive);
-  chargeTakeover(state, ctx, player, trade.give.tiles);
-  chargeTakeover(state, ctx, from, trade.receive.tiles);
   log(state, ctx, 'tradeDone', 'logTradeDone', { player: from.name, other: player.name }, player.id, from.id);
 }
 

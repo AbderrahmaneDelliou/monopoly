@@ -22,7 +22,7 @@ import { useT } from '../lib/language.ts';
 
 interface Props {
   game: PublicGameState;
-  playerId: string;
+  playerId: string | null;
   actingId: string | null;
   isHost: boolean;
   onOpenTile: (index: number) => void;

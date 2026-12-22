@@ -21,9 +21,9 @@ export function Board({ game, positions, actingId, onOpenTile, children }: Props
   const t = useT();
   // The loop always runs clockwise from the bottom right, so only the text inside follows the language.
   return (
-    <div dir="ltr" className="@container relative aspect-square w-full">
+    <div dir="ltr" className="relative size-full [container-type:size]">
       <div
-        className="grid size-full gap-[0.25cqw] rounded-[1.4cqw] bg-black/40 p-[0.4cqw] shadow-[0_24px_60px_rgb(0_0_0/0.5)]"
+        className="grid size-full gap-(--tile-gap) rounded-[1cqmin] bg-tile-line p-(--tile-gap) shadow-[0_24px_60px_rgb(0_0_0/0.5)]"
         style={{ gridTemplateColumns: TRACKS, gridTemplateRows: TRACKS }}
       >
         {boardOf(game).map((tile) => {
@@ -42,7 +42,7 @@ export function Board({ game, positions, actingId, onOpenTile, children }: Props
         })}
         <div
           dir={t.dir}
-          className="board-light relative min-h-0 min-w-0 overflow-hidden rounded-[1cqw] bg-radial-[at_50%_35%] from-felt-light to-felt"
+          className="board-light relative min-h-0 min-w-0 overflow-hidden bg-radial-[at_50%_35%] from-felt-light to-felt"
           style={{ gridArea: '2 / 2 / 11 / 11' }}
         >
           <TableTop edition={game.rules.edition} />

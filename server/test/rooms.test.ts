@@ -11,10 +11,11 @@ import type {
   RoomState,
   SeatGrant,
   ServerToClientEvents,
+  WatchGrant,
 } from '@lanternport/shared';
 import { Server } from 'socket.io';
 import { io as connect, type Socket } from 'socket.io-client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Room } from '../src/rooms/room.ts';
 import { startGateway, type GameServer } from '../src/rooms/gateway.ts';
 import { seeded } from './helpers.ts';
@@ -219,6 +220,62 @@ describe('rooms over the network', () => {
     const { code } = await startedGame();
     const input = { code, sessionToken: 'guess', takeover: true };
     expect(await send(open(), 'room:resume', input)).toMatchObject({ ok: false });
+  });
+
+  it('lets people watch a game without a seat, and never act in it', async () => {
+    const { host, hostSeat, guest, code, game } = await startedGame();
+    const watcher = open();
+    const view = await must<WatchGrant>(watcher, 'room:watch', code.toLowerCase());
+    expect(view.game?.players).toHaveLength(2);
+    expect(view.room.watching).toBe(1);
+    expect(JSON.stringify(view)).not.toMatch(/sessionToken|decks/);
+    for (const [event, input] of [['game:action', { type: 'roll' }], ['chat:send', 'hi'], ['room:kick', hostSeat.playerId]] as const) {
+      expect(await send(watcher, event, input)).toMatchObject({ ok: false, error: { key: 'notInRoom' } });
+    }
+    const seen = new Promise<PublicGameState>((resolve) => watcher.once('game:state', resolve));
+    await must(game.turn.playerId === hostSeat.playerId ? host : guest, 'game:action', { type: 'roll' });
+    expect((await seen).rollCount).toBe(1);
+
+    const left = new Promise<RoomState>((resolve) => host.on('room:state', (room) => room.watching === 0 && resolve(room)));
+    await must(watcher, 'room:leave');
+    await left;
+  });
+
+  it('lets someone who watches take a seat before the game starts', async () => {
+    const { code } = await twoPlayers();
+    const watcher = open();
+    await must(watcher, 'room:watch', code);
+    const { room } = await must<SeatGrant>(watcher, 'room:join', { code, profile: profile('Cy') });
+    expect(room).toMatchObject({ watching: 0, players: [{}, {}, { name: 'Cy' }] });
+  });
+
+  it('tells people who watch when everyone else has gone', async () => {
+    const { host, guest, code } = await twoPlayers();
+    const watcher = open();
+    await must(watcher, 'room:watch', code);
+    const closed = new Promise<Message>((resolve) => watcher.once('room:closed', resolve));
+    await must(host, 'room:leave');
+    await must(guest, 'room:leave');
+    expect(await closed).toEqual({ key: 'closedEmpty' });
+    await must(watcher, 'room:create', profile('Dee'));
+  });
+
+  it('records the game for a problem report, without anything secret', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { host, guest, hostSeat, guestSeat, game } = await startedGame();
+    const [acting, waiting] = game.turn.playerId === hostSeat.playerId ? [host, guest] : [guest, host];
+    await send(waiting, 'game:action', { type: 'roll' });
+    await must(acting, 'game:action', { type: 'roll' });
+    await must(acting, 'chat:send', 'my secret plan');
+    acting.emit('client:error', 'TypeError: something broke');
+    const record = await must<string>(acting, 'game:record');
+    expect(record).toContain('refused: It is not your turn');
+    expect(record).toMatch(/(Ada|Bo) rolled \d and \d/);
+    expect(record).toMatch(/moves 0 Harbour Gate -> \d+/);
+    expect(record).toContain('something broke');
+    for (const secret of [hostSeat.sessionToken, guestSeat.sessionToken, 'secret plan']) expect(record).not.toContain(secret);
+    expect(await send(acting, 'game:record')).toMatchObject({ ok: false });
+    quiet.mockRestore();
   });
 
   it('ends the game when the only opponent leaves', async () => {

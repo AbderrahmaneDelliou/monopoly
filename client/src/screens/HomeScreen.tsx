@@ -5,8 +5,9 @@ import {
   type OwnableTile,
   type PlayerProfile,
 } from '@lanternport/shared';
+import { Eye } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { createRoom, invitedCode, joinRoom, resumeSeat, toast } from '../lib/client.ts';
+import { createRoom, invitedCode, joinRoom, resumeSeat, toast, watchRoom } from '../lib/client.ts';
 import { forgetSeat, saveProfile, savedProfile, savedSeats, type SavedSeat } from '../lib/session.ts';
 import { Scene } from '../art/Scene.tsx';
 import { Button } from '../ui/Button.tsx';
@@ -87,6 +88,12 @@ export function HomeScreen() {
     </form>
   );
 
+  const watchButton = (
+    <Button tone="ghost" className="w-full" disabled={pending || code.length !== ROOM_CODE_LENGTH} onClick={() => run(() => watchRoom(code))}>
+      <Eye size={18} aria-hidden /> {t('watch')}
+    </Button>
+  );
+
   return (
     <>
     <Scene edition="harbour" className="fixed inset-x-0 bottom-0 h-[34dvh] w-full opacity-80" />
@@ -115,8 +122,10 @@ export function HomeScreen() {
         <ProfilePicker profile={profile} onChange={change} />
         <div className="space-y-3">
           {invited ? joinForm : createButton}
+          {invited && watchButton}
           <p className="text-center text-sm text-mist">{invited ? t('orCreate') : t('orJoin')}</p>
           {invited ? createButton : joinForm}
+          {!invited && watchButton}
           {!hasName && <p className="text-center text-sm text-mist">{t('enterNickname')}</p>}
         </div>
         {seats.length > 0 && (

@@ -5,10 +5,11 @@
  * `...Blocker` functions return why something is not allowed, or `null` when it is.
  */
 import { boardOf, getTile, isOwnable, tilesInDistrict } from './board.ts';
-import { HOTEL_LEVEL, MORTGAGE_INTEREST_PERCENT } from './constants.ts';
+import { AUCTION_MIN_INCREMENT, AUCTION_OPENING_BID, HOTEL_LEVEL, MORTGAGE_INTEREST_PERCENT } from './constants.ts';
 import { DISTRICTS } from './editions/index.ts';
 import type { Message, TextKey } from './i18n/types.ts';
 import type {
+  AuctionState,
   DistrictId,
   OwnableTile,
   Player,
@@ -92,12 +93,17 @@ export function unmortgageCost(tile: OwnableTile): number {
   return tile.mortgage + mortgageInterest(tile);
 }
 
-/** What someone pays the bank on receiving these tiles: the interest on every mortgaged one. */
+/** What taking over a bankrupt player's tiles costs: the interest on every mortgaged one. */
 export function takeoverInterest(state: PublicGameState, tileIndexes: readonly number[]): number {
   return tileIndexes.reduce((total, index) => {
     const tile = getTile(state, index);
     return isOwnable(tile) && getProperty(state, index).mortgaged ? total + mortgageInterest(tile) : total;
   }, 0);
+}
+
+/** The lowest bid that counts. */
+export function minimumBid({ highestBid, highestBidderId }: AuctionState): number {
+  return highestBidderId === null ? AUCTION_OPENING_BID : highestBid + AUCTION_MIN_INCREMENT;
 }
 
 /** Building and lifting mortgages wait for a calm moment on your own turn. */
@@ -229,22 +235,13 @@ export function tradeSideBlocker(
   return null;
 }
 
-/** Can this trade happen as it stands, including the interest on mortgaged property that changes hands? */
+/** Can this trade happen as it stands? */
 export function tradeBlocker(
   state: PublicGameState,
   { fromId, toId, give, receive }: Pick<TradeOffer, 'fromId' | 'toId' | 'give' | 'receive'>,
 ): Message | null {
   if (isEmptySide(give) && isEmptySide(receive)) return because('tradeEmpty');
-  const problem = tradeSideBlocker(state, fromId, give) ?? tradeSideBlocker(state, toId, receive);
-  if (problem) return problem;
-  for (const [id, gives, gets] of [[fromId, give, receive], [toId, receive, give]] as const) {
-    const player = getPlayer(state, id);
-    const interest = takeoverInterest(state, gets.tiles);
-    if (player.cash - gives.cash + gets.cash < interest) {
-      return { key: 'interestShort', params: { player: player.name, amount: { money: interest } } };
-    }
-  }
-  return null;
+  return tradeSideBlocker(state, fromId, give) ?? tradeSideBlocker(state, toId, receive);
 }
 
 export function isEmptySide(side: TradeSide): boolean {

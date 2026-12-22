@@ -4,11 +4,15 @@ import {
   getPlayer,
   getTile,
   isOwnable,
+  tradeTileBlocker,
+  type OwnableTile,
   type PublicGameState,
   type Tile,
   type Translator,
 } from '@lanternport/shared';
+import { Tag } from 'lucide-react';
 import { Picture } from '../art/Picture.tsx';
+import { Button } from '../ui/Button.tsx';
 import { Deed } from '../ui/Deed.tsx';
 import { Modal } from '../ui/Modal.tsx';
 import { TokenDisc } from '../ui/TokenDisc.tsx';
@@ -36,19 +40,31 @@ function explain(tile: Tile, game: PublicGameState, t: Translator): string {
   }
 }
 
-export function TileModal({ index, game, onClose }: { index: number; game: PublicGameState; onClose: () => void }) {
+interface Props {
+  index: number;
+  game: PublicGameState;
+  /** `null` for someone who watches. */
+  playerId: string | null;
+  onOffer: (tile: OwnableTile) => void;
+  onClose: () => void;
+}
+
+export function TileModal({ index, game, playerId, onOffer, onClose }: Props) {
   const t = useT();
   const tile = getTile(game, index);
   if (!isOwnable(tile)) {
     return (
       <Modal title={t.tile(index)} onClose={onClose}>
-        <Picture edition={game.rules.edition} index={index} className="mb-4 h-40 w-full rounded-xl bg-white/90 p-3" />
+        <Picture edition={game.rules.edition} index={index} className="mb-4 h-24 w-full" />
         <p className="text-lg">{explain(tile, game, t)}</p>
       </Modal>
     );
   }
   const { ownerId, mortgaged } = game.properties[index]!;
   const owner = ownerId ? getPlayer(game, ownerId) : null;
+  const me = playerId ? getPlayer(game, playerId) : null;
+  const canOffer = owner !== null && me !== null && owner.id !== me.id && !me.bankrupt && game.status === 'active';
+  const blocker = canOffer ? tradeTileBlocker(game, owner.id, index) : null;
   return (
     <Modal title={t.tile(index)} onClose={onClose}>
       {owner ? (
@@ -63,6 +79,15 @@ export function TileModal({ index, game, onClose }: { index: number; game: Publi
         <p className="mb-3 rounded-xl bg-black/25 px-3 py-2 font-semibold">{t('notOwned')}</p>
       )}
       <Deed tile={tile} game={game} />
+      {canOffer && (
+        <div className="mt-4 text-center">
+          <Button tone="primary" size="lg" className="w-full" disabled={blocker !== null} onClick={() => onOffer(tile)}>
+            <Tag size={18} aria-hidden />
+            {t('makeOffer')}
+          </Button>
+          {blocker && <p className="mt-1.5 text-sm text-mist">{t.message(blocker)}</p>}
+        </div>
+      )}
     </Modal>
   );
 }

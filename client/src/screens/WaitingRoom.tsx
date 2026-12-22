@@ -9,11 +9,12 @@ import {
   type RoomState,
   type TextKey,
 } from '@lanternport/shared';
-import { Check, Copy, Crown, UserX, WifiOff } from 'lucide-react';
+import { Check, Copy, Crown, Eye, UserX, WifiOff } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import {
   clientStore,
   invite,
+  joinRoom,
   kickPlayer,
   leaveRoom,
   setProfile,
@@ -30,10 +31,11 @@ import { LanguagePicker } from '../ui/LanguagePicker.tsx';
 import { ProfilePicker } from '../ui/ProfilePicker.tsx';
 import { VersionTag } from '../ui/VersionTag.tsx';
 import { TokenDisc } from '../ui/TokenDisc.tsx';
+import { savedProfile } from '../lib/session.ts';
 import { useT } from '../lib/language.ts';
 import { useStore } from '../lib/store.ts';
 
-export function WaitingRoom({ room, playerId }: { room: RoomState; playerId: string }) {
+export function WaitingRoom({ room, playerId }: { room: RoomState; playerId: string | null }) {
   const t = useT();
   const isHost = room.hostId === playerId;
   const me = room.players.find((player) => player.id === playerId);
@@ -99,6 +101,11 @@ export function WaitingRoom({ room, playerId }: { room: RoomState; playerId: str
               </li>
             ))}
           </ul>
+          {room.watching > 0 && (
+            <p className="mt-3 flex items-center gap-2 text-mist">
+              <Eye size={18} aria-hidden /> {t('watchers', { count: room.watching })}
+            </p>
+          )}
           {me && (
             <div className="mt-5 border-t border-white/15 pt-4">
               <ProfilePicker
@@ -127,7 +134,11 @@ export function WaitingRoom({ room, playerId }: { room: RoomState; playerId: str
         <Button tone="ghost" onClick={leaveRoom}>{t('leaveRoom')}</Button>
         <div className="flex flex-wrap items-center justify-end gap-4">
           <p role="status" className="text-mist">{status}</p>
-          {isHost ? (
+          {!me ? (
+            <Button tone="primary" size="lg" disabled={room.players.length >= MAX_PLAYERS} onClick={() => joinRoom(room.code, savedProfile())}>
+              {t('takeSeat')}
+            </Button>
+          ) : isHost ? (
             <Button
               tone="primary"
               size="lg"
@@ -137,8 +148,8 @@ export function WaitingRoom({ room, playerId }: { room: RoomState; playerId: str
               {t('startGame')}
             </Button>
           ) : (
-            <Button tone={me?.ready ? 'plain' : 'primary'} size="lg" onClick={() => setReady(!me?.ready)}>
-              {me?.ready ? t('undoReady') : t('imReady')}
+            <Button tone={me.ready ? 'plain' : 'primary'} size="lg" onClick={() => setReady(!me.ready)}>
+              {me.ready ? t('undoReady') : t('imReady')}
             </Button>
           )}
         </div>

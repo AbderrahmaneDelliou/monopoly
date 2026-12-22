@@ -8,6 +8,7 @@ export interface SavedSeat {
 
 const SEATS_KEY = 'lanternport:seats';
 const TAB_KEY = 'lanternport:tab-seat';
+const TAB_WATCH_KEY = 'lanternport:tab-watch';
 const PROFILE_KEY = 'lanternport:profile';
 const MAX_SAVED_SEATS = 5;
 
@@ -35,6 +36,15 @@ export function savedSeats(): SavedSeat[] {
 /** The seat this very tab holds. It survives a refresh but is not shared with other tabs. */
 export function tabSeat(): SavedSeat | null {
   return read<SavedSeat>(sessionStorage, TAB_KEY);
+}
+
+/** The room this tab watches without a seat, if any. */
+export function tabWatch(): string | null {
+  return read<string>(sessionStorage, TAB_WATCH_KEY);
+}
+
+export function saveTabWatch(code: string | null): void {
+  write(sessionStorage, TAB_WATCH_KEY, code);
 }
 
 export function saveSeat(seat: SavedSeat): void {

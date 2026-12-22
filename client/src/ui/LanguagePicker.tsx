@@ -1,26 +1,42 @@
-import { LANGUAGES, LANGUAGE_NAMES, type Language } from '@lanternport/shared';
-import { Languages } from 'lucide-react';
+import { LANGUAGES, LANGUAGE_NAMES } from '@lanternport/shared';
+import { Check, ChevronDown, Globe } from 'lucide-react';
 import { setLanguage, useT } from '../lib/language.ts';
+import { Popover } from './Popover.tsx';
 
-/** `iconOnly` hides the current language's name, for tight spots. */
-export function LanguagePicker({ iconOnly = false }: { iconOnly?: boolean }) {
+/** `short` shows the language's code instead of its name, for tight spots. */
+export function LanguagePicker({ short = false }: { short?: boolean }) {
   const t = useT();
   return (
-    <label className="relative inline-flex h-10 items-center rounded-lg text-mist transition hover:bg-white/10 hover:text-paper">
-      <Languages size={20} aria-hidden className="pointer-events-none absolute start-2.5" />
-      <select
-        aria-label={t('language')}
-        value={t.language}
-        onChange={(event) => setLanguage(event.target.value as Language)}
-        title={t('language')}
-        className={`h-full cursor-pointer appearance-none rounded-lg bg-transparent font-semibold ${iconOnly ? 'w-10 text-transparent' : 'ps-10 pe-3'}`}
-      >
-        {LANGUAGES.map((language) => (
-          <option key={language} value={language} lang={language} className="bg-night text-paper">
+    <Popover
+      label={t('language')}
+      buttonClassName={`flex h-10 cursor-pointer items-center gap-1.5 rounded-lg font-semibold transition hover:bg-white/10 ${short ? 'px-1.5 text-sm text-mist hover:text-paper' : 'border border-white/20 bg-black/20 px-3'}`}
+      panelClassName="w-44"
+      button={
+        <>
+          <Globe size={18} aria-hidden />
+          {short ? <span className="uppercase">{t.language}</span> : LANGUAGE_NAMES[t.language]}
+          {!short && <ChevronDown size={14} aria-hidden />}
+        </>
+      }
+    >
+      {(close) =>
+        LANGUAGES.map((language) => (
+          <button
+            key={language}
+            type="button"
+            lang={language}
+            aria-pressed={language === t.language}
+            onClick={() => {
+              setLanguage(language);
+              close();
+            }}
+            className="flex min-h-10 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 text-start font-semibold hover:bg-white/10 aria-pressed:bg-lamp aria-pressed:text-ink"
+          >
             {LANGUAGE_NAMES[language]}
-          </option>
-        ))}
-      </select>
-    </label>
+            {language === t.language && <Check size={18} aria-hidden />}
+          </button>
+        ))
+      }
+    </Popover>
   );
 }

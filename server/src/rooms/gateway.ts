@@ -15,7 +15,9 @@ import { RoomError, type Room } from './room.ts';
 import {
   actionSchema,
   chatSchema,
+  codeSchema,
   emoteSchema,
+  errorReportSchema,
   joinSchema,
   playerIdSchema,
   profileSchema,
@@ -33,6 +35,10 @@ type GameSocket = Socket<ClientToServerEvents, ServerToClientEvents, NoEvents, S
 const TICK_MS = 250;
 /** Messages one connection may send per second. Far more than a person needs. */
 const RATE_LIMIT = 25;
+/** A page that keeps failing must not fill the server's log. */
+const MAX_ERROR_REPORTS = 20;
+/** A game record can be large, so nobody gets to ask for it over and over. */
+const RECORD_PAUSE_MS = 2000;
 
 /** Connects Socket.io to the rooms. Returns a function that stops the clock. */
 export function startGateway(io: GameServer): () => void {
@@ -42,6 +48,16 @@ export function startGateway(io: GameServer): () => void {
       const game = room.gameUpdate();
       if (game) io.to(room.code).emit('game:state', game);
     },
+    // Only people who watch can still be there.
+    roomGone: (room) => {
+      for (const id of io.sockets.adapter.rooms.get(room.code) ?? []) {
+        const watcher = io.sockets.sockets.get(id);
+        if (watcher) watcher.data = {};
+      }
+      io.to(room.code).emit('room:closed', { key: 'closedEmpty' });
+      io.in(room.code).socketsLeave(room.code);
+    },
+    roomFailed: (room, error) => logProblem(room, 'clock', error),
   });
 
   io.on('connection', (socket) => {
@@ -60,8 +76,13 @@ export function startGateway(io: GameServer): () => void {
       if (target.data.roomCode) void target.leave(target.data.roomCode);
       target.data = {};
     };
+    const stopWatching = () => {
+      if (!socket.data.roomCode || socket.data.playerId) return;
+      store.find(socket.data.roomCode)?.unwatch(socket.id);
+      giveUpSeat(socket);
+    };
     const assertNoSeat = () => {
-      if (socket.data.roomCode) throw new RoomError('alreadyInRoom');
+      if (socket.data.playerId) throw new RoomError('alreadyInRoom');
     };
     const seated = (): { room: Room; playerId: PlayerId } => {
       const { roomCode, playerId } = socket.data;
@@ -70,10 +91,20 @@ export function startGateway(io: GameServer): () => void {
       return { room, playerId };
     };
 
+    let errorReports = 0;
+    let recordSentAt = 0;
+
+    const handleBare = <T>(ack: unknown, run: () => T) =>
+      respond(ack, run, (error) => logProblem(store.find(socket.data.roomCode), 'request', error));
+    /** Validates the input, runs the handler, and always answers with a `Result`. */
+    const handle = <S extends z.ZodType, T>(schema: S, input: unknown, ack: unknown, run: (input: z.output<S>) => T) =>
+      handleBare(ack, () => run(schema.parse(input)));
+
     socket.on('room:create', (input, ack) =>
       handle(profileSchema, input, ack, (profile) => {
         assertNoSeat();
         const room = store.create(Date.now());
+        stopWatching();
         return takeSeat(room, room.join(profile, socket.id, Date.now()));
       }),
     );
@@ -81,13 +112,27 @@ export function startGateway(io: GameServer): () => void {
       handle(joinSchema, input, ack, ({ code, profile }) => {
         assertNoSeat();
         const room = store.get(code);
-        return takeSeat(room, room.join(profile, socket.id, Date.now()));
+        const grant = room.join(profile, socket.id, Date.now());
+        stopWatching();
+        return takeSeat(room, { ...grant, room: room.toState() });
+      }),
+    );
+    socket.on('room:watch', (input, ack) =>
+      handle(codeSchema, input, ack, (code) => {
+        assertNoSeat();
+        const room = store.get(code);
+        stopWatching();
+        const grant = room.watch(socket.id);
+        void socket.join(room.code);
+        socket.data = { roomCode: room.code };
+        return grant;
       }),
     );
     socket.on('room:resume', (input, ack) =>
       handle(resumeSchema, input, ack, ({ code, sessionToken, takeover }) => {
         assertNoSeat();
         const room = store.get(code);
+        stopWatching();
         const { grant, replacedSocketId } = room.resume(
           sessionToken,
           takeover,
@@ -108,6 +153,7 @@ export function startGateway(io: GameServer): () => void {
 
     socket.on('room:leave', (ack) =>
       handleBare(ack, () => {
+        if (!socket.data.playerId) return stopWatching();
         const { room, playerId } = seated();
         giveUpSeat(socket);
         room.leave(playerId, Date.now());
@@ -176,7 +222,24 @@ export function startGateway(io: GameServer): () => void {
       }),
     );
 
+    socket.on('game:record', (ack) =>
+      handleBare(ack, () => {
+        const room = store.find(socket.data.roomCode);
+        if (!room) throw new RoomError('notInRoom');
+        if (Date.now() - recordSentAt < RECORD_PAUSE_MS) throw new RoomError('notNow');
+        recordSentAt = Date.now();
+        return room.gameRecord();
+      }),
+    );
+    socket.on('client:error', (input) => {
+      const report = errorReportSchema.safeParse(input);
+      if (!report.success || ++errorReports > MAX_ERROR_REPORTS) return;
+      const room = store.find(socket.data.roomCode);
+      logProblem(room, `browser of ${room?.nameOf(socket.data.playerId) ?? 'a visitor'}`, report.data);
+    });
+
     socket.on('disconnect', () => {
+      stopWatching();
       const { roomCode, playerId } = socket.data;
       const room = store.find(roomCode);
       if (!room || !playerId) return;
@@ -187,42 +250,38 @@ export function startGateway(io: GameServer): () => void {
   });
 
   const timer = setInterval(() => {
-    try {
-      store.tick(Date.now());
-    } catch (error) {
-      console.error('Clock tick failed', error);
-    }
+    store.tick(Date.now());
   }, TICK_MS);
   return () => clearInterval(timer);
 }
 
-/** Validates the input, runs the handler, and always answers with a `Result`. */
-function handle<S extends z.ZodType, T>(
-  schema: S,
-  input: unknown,
-  ack: unknown,
-  run: (input: z.output<S>) => T,
-): void {
-  handleBare(ack, () => run(schema.parse(input)));
-}
-
-function handleBare<T>(ack: unknown, run: () => T): void {
+/** Always answers with a `Result`. */
+function respond<T>(ack: unknown, run: () => T, onUnexpected: (error: unknown) => void): void {
   // The payload is untrusted, so the acknowledgement may be missing too.
   if (typeof ack !== 'function') return;
   let result: Result<T>;
   try {
     result = { ok: true, data: run() };
   } catch (error) {
-    result = { ok: false, error: describe(error) };
+    const reason = explain(error);
+    if (!reason) onUnexpected(error);
+    result = { ok: false, error: reason ?? { key: 'serverError' } };
   }
   ack(result);
 }
 
-function describe(error: unknown): Message {
+/** What to tell the player, or `null` for a bug of ours. */
+function explain(error: unknown): Message | null {
   if (error instanceof RoomError || isRuleError(error)) return error.reason;
   if (error instanceof ZodError) return { key: schemaErrorKey(error.issues[0]?.message) };
-  console.error(error);
-  return { key: 'serverError' };
+  return null;
+}
+
+/** Problems go to the server's own log, and into the record of the game they happened in. */
+function logProblem(room: Room | undefined, where: string, error: unknown): void {
+  const text = `${where}: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`;
+  console.error(`${new Date().toISOString()} PROBLEM ${room ? `room ${room.code}, ` : ''}${text}`);
+  room?.noteProblem(text, Date.now());
 }
 
 function limitRate(socket: GameSocket): void {

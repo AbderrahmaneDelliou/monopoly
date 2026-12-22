@@ -29,10 +29,10 @@ function center(cell: number): number {
 
 /** How far tokens stand from the middle of a tile, in tile widths, so that they cover the picture and not the words. */
 const TOKEN_SHIFT: Record<Side, [x: number, y: number]> = {
-  left: [-0.2, -0.24],
-  right: [0.2, -0.24],
-  top: [0, 0.2],
-  bottom: [0, -0.2],
+  left: [-0.5, 0],
+  right: [-0.24, 0],
+  top: [0, 0.3],
+  bottom: [0, -0.3],
 };
 
 /** Where tokens stand on a tile, in percent of the board. */

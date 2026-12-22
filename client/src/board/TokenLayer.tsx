@@ -54,7 +54,7 @@ export function TokenLayer({ players, positions, actingId }: Props) {
               <TokenDisc
                 color={player.color}
                 token={player.token}
-                className={`size-[max(20px,3.9cqw)] ${player.id === actingId ? 'token-acting' : ''} ${lockedUp ? 'grayscale-50' : ''}`}
+                className={`size-[max(20px,3.9cqmin)] ${player.id === actingId ? 'token-acting' : ''} ${lockedUp ? 'grayscale-50' : ''}`}
               />
             </motion.div>
             <AnimatePresence>
@@ -64,7 +64,7 @@ export function TokenLayer({ players, positions, actingId }: Props) {
                   initial={{ opacity: 0, y: 0, x: '-50%', scale: 0.4 }}
                   animate={{ opacity: 1, y: '-150%', x: '-50%', scale: 1 }}
                   exit={{ opacity: 0, y: '-200%', x: '-50%' }}
-                  className="absolute text-[max(24px,4.5cqw)] leading-none"
+                  className="absolute text-[max(24px,4.5cqmin)] leading-none"
                 >
                   {EMOTE_CHAR[emote.emote]}
                 </motion.span>

@@ -33,6 +33,7 @@ server/src/host.ts        Passes the host's links on to players
 scripts/host.mjs          `npm run host`: install, build, server, links. Node built-ins only
 scripts/tunnel.mjs        Internet link: cloudflared (pinned version and checksums), then localhost.run
 scripts/network.mjs       Finds the Wi-Fi address
+android/                  The Android app: a full-screen view of the live site. See its README
 host-game.cmd             Double-click start for Windows. Keep its CRLF line endings
 server/test/              Rule tests, room tests, simulated whole games
 client/src/lib/client.ts  All requests to the server, and the room state
@@ -126,6 +127,10 @@ normal colours back for cards lying on it.
 Deliver by pushing to `main`, not as a zip. Render redeploys on every push, which ends running games.
 Raise `version` in the root `package.json` for every delivery (and run `npm install` to update the lock
 file). The app shows it. Name the version in the commit message.
+
+The Android app shows the live site, so a push reaches it by itself. It needs a new APK only when `android/` changes. Its
+signing key is never in this repository. `client/public/.well-known/assetlinks.json` lets invite links open it. The app also
+relies on `<dialog>` for its Back button and on `?room=`, and the site knows it by `LanternportApp/` in the user agent.
 
 ## Speed
 

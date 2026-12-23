@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Lanternport</string>
+    <string name="connecting">Connecting</string>
+    <string name="waking">The server is waking up. This can take a minute.</string>
+    <string name="offline">Cannot reach the game. Check your internet connection. Trying again by itself.</string>
+    <string name="retry">Try again</string>
+    <string name="old_webview">This phone\'s Android System WebView is too old to show the game well. Update it in the Play Store.</string>
+    <string name="log_not_saved">The file could not be saved</string>
+</resources>

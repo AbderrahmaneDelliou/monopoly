@@ -29,7 +29,9 @@ function preferCompressed(folder: string): RequestHandler {
 export function serveClient(folder: string): RequestHandler[] {
   return [
     preferCompressed(folder),
+    // Android reads /.well-known/assetlinks.json here, and folders with a dot are hidden by default.
     express.static(folder, {
+      dotfiles: 'allow',
       setHeaders: (res, path) => {
         // Names in /assets change with their content, so browsers never need to ask again.
         const isAsset = /[\\/]assets[\\/]/.test(path);

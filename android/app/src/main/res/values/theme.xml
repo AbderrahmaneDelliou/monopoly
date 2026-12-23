@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The same colours as the site, from client/src/index.css and the lantern in client/public/lantern.svg. -->
+    <color name="table">#0d1a18</color>
+    <color name="icon_background">#12332c</color>
+    <color name="lamp">#f3c969</color>
+    <color name="paper">#f4f1e6</color>
+
+    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/table</item>
+        <item name="android:colorAccent">@color/lamp</item>
+        <item name="android:statusBarColor">@color/table</item>
+        <item name="android:navigationBarColor">@color/table</item>
+    </style>
+</resources>

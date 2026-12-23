@@ -202,12 +202,18 @@ export async function watchRoom(code: string): Promise<boolean> {
   return true;
 }
 
-export async function resumeSeat(seat: SavedSeat, takeover: boolean): Promise<Result<SeatGrant>> {
+/** The Android app has no tabs, so whoever still holds the seat there is a page that was just closed. */
+const inApp = navigator.userAgent.includes('LanternportApp/');
+
+export async function resumeSeat(seat: SavedSeat, mayTakeOver: boolean): Promise<Result<SeatGrant>> {
   const { code, sessionToken } = seat;
+  const takeover = mayTakeOver || inApp;
   const result = await request<SeatGrant>((ack) =>
     socket.emit('room:resume', { code, sessionToken, takeover }, ack),
   );
   if (result.ok) enterRoom(result.data);
+  // Only then is it lost. A seat that is in use may be free again in a moment.
+  else if (result.error.key === 'seatGone' || result.error.key === 'noRoom') forgetSeat(sessionToken);
   return result;
 }
 

@@ -46,6 +46,8 @@ interface Props {
 
 export function GameScreen({ game, room, playerId }: Props) {
   const t = useT();
+  // On a phone the waiting room may have been scrolled down, and the page would keep that.
+  useEffect(() => window.scrollTo(0, 0), []);
   const { positions, dice, rollCount, shaking, busy, card } = useStore(viewStore, (state) => state);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const chat = useStore(clientStore, (state) => state.chat);
@@ -123,13 +125,13 @@ export function GameScreen({ game, room, playerId }: Props) {
         </div>
         <ChatPanel game={game} playerId={playerId} className={`h-80 lg:h-auto lg:flex-1 ${game.players.length > CROWDED_LIMIT ? 'lg:min-h-44' : 'lg:min-h-56'}`} />
         {isPlaying ? (
-          <div className="sticky bottom-0 z-10 grid grid-cols-[1fr_1fr_auto] gap-2 lg:grid-cols-2 max-lg:-mx-3 max-lg:-mb-3 max-lg:rounded-b-2xl max-lg:bg-night max-lg:p-3">
+          <div className="sticky bottom-0 z-10 grid grid-cols-[auto_auto_auto] gap-2 *:max-sm:px-2.5 lg:grid-cols-2 max-lg:-mx-3 max-lg:-mb-3 max-lg:rounded-b-2xl max-lg:bg-night max-lg:p-3">
             <Button onClick={openManage}>
-              <Building2 size={18} aria-hidden />
+              <Building2 size={18} aria-hidden className="max-[359px]:hidden" />
               {t('properties')}
             </Button>
             <Button onClick={() => setDialog({ type: 'trade', counterTo: null })}>
-              <ArrowLeftRight size={18} aria-hidden />
+              <ArrowLeftRight size={18} aria-hidden className="max-[359px]:hidden" />
               {t('trade')}
             </Button>
             <Button

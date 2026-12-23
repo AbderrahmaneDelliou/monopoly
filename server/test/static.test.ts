@@ -17,6 +17,8 @@ beforeAll(async () => {
   writeFileSync(join(folder, 'index.html'), '<p>home</p>');
   writeFileSync(join(folder, 'assets/app.js'), 'plain');
   writeFileSync(join(folder, 'assets/app.js.gz'), gzipSync('compressed'));
+  mkdirSync(join(folder, '.well-known'));
+  writeFileSync(join(folder, '.well-known/assetlinks.json'), '[]');
   const app = express().use(serveClient(folder));
   await new Promise<void>((resolve) => (server = app.listen(0, () => resolve())));
   url = `http://localhost:${(server.address() as AddressInfo).port}`;
@@ -41,4 +43,10 @@ it('always checks for a new page, so an update shows at once', async () => {
   const response = await get('/?room=ABCD', 'gzip');
   expect(await response.text()).toBe('<p>home</p>');
   expect(response.headers.get('cache-control')).toBe('no-cache');
+});
+
+it('sends the file that lets the Android app open invite links', async () => {
+  const response = await get('/.well-known/assetlinks.json', 'gzip');
+  expect(response.status).toBe(200);
+  expect(response.headers.get('content-type')).toContain('application/json');
 });

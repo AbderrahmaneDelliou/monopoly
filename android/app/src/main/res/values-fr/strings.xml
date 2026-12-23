@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connecting">Connexion</string>
+    <string name="waking">Le serveur se réveille. Cela peut prendre une minute.</string>
+    <string name="offline">Impossible de joindre le jeu. Vérifiez votre connexion internet. Nouvel essai automatique.</string>
+    <string name="retry">Réessayer</string>
+    <string name="old_webview">Android System WebView est trop ancien sur ce téléphone pour bien afficher le jeu. Mettez-le à jour dans le Play Store.</string>
+    <string name="log_not_saved">Le fichier n\'a pas pu être enregistré</string>
+</resources>

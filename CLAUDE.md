@@ -79,10 +79,10 @@ client/src/art/           Every drawing: one silhouette per tile, buildings, and
 
 The rules follow the traditional ones for this kind of game. Known differences: buildings go up only on your
 own turn, a shortage of houses is first come first served, auctions run on a clock, and the first player is
-random. By choice of the owner of this project: auctions open at $50 and rise by at least $10, and property that is
-mortgaged changes hands in a trade without the 10% fee (it is still due after a bankruptcy).
-Trades need something on both sides, never cash for cash, and land sold for cash costs at least its listed price (half
-while mortgaged). Swaps are free, with a warning when one side gets under 75%. Whoever is locked up collects no rent, unless
+random. By choice of the owner of this project: auctions open at $50 and rise by at least $10.
+Mortgaged property cannot be sold or traded. Only a bankruptcy hands it on, with the 10% fee.
+Trades need something on both sides, never cash for cash, and land sold for cash costs at least its listed price.
+Swaps are free, with a warning when one side gets under 75%. Whoever is locked up collects no rent, unless
 the host turns that house rule (`noRentInLockup`) off. The start is bottom right and play runs clockwise.
 
 A rule that changes also changes in `shared/src/rulebook.ts` and its texts (`rules...` in `i18n`).

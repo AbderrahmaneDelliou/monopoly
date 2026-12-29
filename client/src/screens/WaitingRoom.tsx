@@ -70,7 +70,31 @@ export function WaitingRoom({ room, playerId }: { room: RoomState; playerId: str
         </div>
       </header>
 
-      <div className="mt-8 grid gap-5 lg:grid-cols-2">
+      {/* The one thing everybody has to do here. It stays in view while they look at the rules below. */}
+      <div className="glass sticky top-2 z-20 mt-6 flex items-center justify-between gap-4 rounded-2xl! px-4 py-3">
+        <p role="status" className="min-w-0 text-mist">{status}</p>
+        {!me ? (
+          <Button tone="primary" size="lg" className="shrink-0" disabled={room.players.length >= MAX_PLAYERS} onClick={() => joinRoom(room.code, savedProfile())}>
+            {t('takeSeat')}
+          </Button>
+        ) : isHost ? (
+          <Button
+            tone="primary"
+            size="lg"
+            className="shrink-0"
+            disabled={room.players.length < MIN_PLAYERS || notReady.length > 0}
+            onClick={startGame}
+          >
+            {t('startGame')}
+          </Button>
+        ) : (
+          <Button tone={me.ready ? 'plain' : 'primary'} size="lg" className="shrink-0" onClick={() => setReady(!me.ready)}>
+            {me.ready ? t('undoReady') : t('imReady')}
+          </Button>
+        )}
+      </div>
+
+      <div className="mt-5 grid gap-5 lg:grid-cols-2">
         <section className="glass rounded-3xl p-5">
           <h2 className="font-display text-xl font-bold">
             {t('players')} <span className="font-sans text-base font-medium text-mist">{t('playerCount', { count: room.players.length, max: MAX_PLAYERS })}</span>
@@ -132,29 +156,8 @@ export function WaitingRoom({ room, playerId }: { room: RoomState; playerId: str
         <ChatPanel playerId={playerId} className="glass h-64 rounded-3xl! p-2 lg:col-span-2" />
       </div>
 
-      <footer className="mt-6 flex flex-wrap items-center justify-between gap-4">
+      <footer className="mt-6">
         <Button tone="ghost" onClick={leaveRoom}>{t('leaveRoom')}</Button>
-        <div className="flex flex-wrap items-center justify-end gap-4">
-          <p role="status" className="text-mist">{status}</p>
-          {!me ? (
-            <Button tone="primary" size="lg" disabled={room.players.length >= MAX_PLAYERS} onClick={() => joinRoom(room.code, savedProfile())}>
-              {t('takeSeat')}
-            </Button>
-          ) : isHost ? (
-            <Button
-              tone="primary"
-              size="lg"
-              disabled={room.players.length < MIN_PLAYERS || notReady.length > 0}
-              onClick={startGame}
-            >
-              {t('startGame')}
-            </Button>
-          ) : (
-            <Button tone={me.ready ? 'plain' : 'primary'} size="lg" onClick={() => setReady(!me.ready)}>
-              {me.ready ? t('undoReady') : t('imReady')}
-            </Button>
-          )}
-        </div>
       </footer>
       <VersionTag className="mt-6 text-center" />
     </main>

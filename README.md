@@ -122,7 +122,7 @@ instant. A high number means the connection is slow, not the game.
 
 ## Rules that differ from what you may expect
 
-- A mortgaged property that changes hands stays mortgaged, with no extra fee.
+- A mortgaged property cannot be sold or traded until its mortgage is lifted.
 - Declined and bankrupt properties are auctioned only when the Auctions rule is on.
 - A player who is disconnected for 45 seconds is played for, simply, until they return.
 - With 6 to 10 players the districts are split many ways, so trading decides the game. Expect a long one.

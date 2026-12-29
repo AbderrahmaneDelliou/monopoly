@@ -217,6 +217,7 @@ export function tradeTileBlocker(
 ): Message | null {
   const notOwned = ownershipBlocker(state, playerId, tileIndex);
   if (notOwned) return notOwned;
+  if (getProperty(state, tileIndex).mortgaged) return because('liftMortgageFirst');
   const tile = getTile(state, tileIndex);
   return tile.kind === 'property' && districtHasBuildings(state, tile.district)
     ? because('sellBuildingsFirst')

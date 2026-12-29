@@ -59,6 +59,7 @@
 - [x] v1.6.0: the host can remove players and people who watch, also during a game
 - [x] v1.7.0: a fourth edition, Cirta, set in Constantine with its real neighbourhoods and bridges
 - [x] v1.7.1: an Android app (`android/`) that shows the live site, and invite links that open it
+- [x] v1.7.2: the ready button at the top of the waiting room, and mortgaged property can no longer be traded
 - [ ] Let a player take their seat back when the internet link changes mid-game
 - [x] The internet link and `host-game.cmd` work on a real Windows computer
 - [x] Put the game on Render: https://lanternport.onrender.com

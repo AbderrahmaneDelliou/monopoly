@@ -371,12 +371,22 @@ describe('trades', () => {
     expect(game.state.trades).toHaveLength(0);
   });
 
-  it('hands over mortgaged property without a fee, and it stays mortgaged', () => {
+  it('refuses mortgaged property on either side until the mortgage is lifted', () => {
+    const game = new TestGame().give('a', 1).give('b', 39).act('a', { type: 'mortgage', tileIndex: 1 });
+    const sell = () =>
+      game.act('a', { type: 'proposeTrade', toId: 'b', give: { ...EMPTY, tiles: [1] }, receive: { ...EMPTY, cash: 500 } });
+    expect(sell).toThrow('mortgage');
+    expect(() =>
+      game.act('b', { type: 'proposeTrade', toId: 'a', give: { ...EMPTY, tiles: [39] }, receive: { ...EMPTY, tiles: [1] } }),
+    ).toThrow('mortgage');
+    game.act('a', { type: 'unmortgage', tileIndex: 1 });
+    sell();
+    expect(game.state.trades).toHaveLength(1);
+  });
+
+  it('withdraws an offer when its land is mortgaged', () => {
     const game = offer().act('b', { type: 'mortgage', tileIndex: 39 });
-    game.act('b', { type: 'acceptTrade', tradeId: game.state.trades[0]!.id });
-    expect(game.property(39)).toMatchObject({ ownerId: 'a', mortgaged: true });
-    expect(game.player('a').cash).toBe(1500 - 300);
-    expect(game.player('b').cash).toBe(1500 + 210 + 300);
+    expect(game.state.trades).toHaveLength(0);
   });
 
   it('replaces the offer with a counter-offer going the other way', () => {
@@ -423,24 +433,18 @@ describe('trades', () => {
     expect(game.state.trades).toHaveLength(1);
   });
 
-  it('lets mortgaged land go for what is left of its price, and land swaps be uneven but warned about', () => {
+  it('lets land swaps be uneven, but warns about them', () => {
     const game = new TestGame().give('a', 1).give('b', 39);
-    game.property(39).mortgaged = true;
-    const half = PRICE_39 / 2;
-    const swap = { fromId: 'a', toId: 'b', give: { ...EMPTY, cash: half }, receive: { ...EMPTY, tiles: [39] } };
-    expect(tradeBlocker(game.state, swap)).toBeNull();
-    expect(tradeLoser(game.state, swap)).toBeNull();
-    expect(tradeBlocker(game.state, { ...swap, give: { ...EMPTY, cash: half - 1 } })).toMatchObject({ key: 'tradeTooCheap' });
-    game.property(39).mortgaged = false;
-    const uneven = { ...swap, give: { ...EMPTY, tiles: [1] } };
+    const uneven = { fromId: 'a', toId: 'b', give: { ...EMPTY, tiles: [1] }, receive: { ...EMPTY, tiles: [39] } };
     expect(tradeBlocker(game.state, uneven)).toBeNull();
     expect(tradeLoser(game.state, uneven)).toBe('b');
   });
 
   it('withdraws offers that can no longer happen', () => {
-    const game = offer();
-    game.player('a').cash = 100;
-    game.act('b', { type: 'mortgage', tileIndex: 39 });
+    const game = offer().give('a', 5);
+    game.player('a').cash = 20;
+    // Any move makes the engine look at the open offers again.
+    game.act('a', { type: 'mortgage', tileIndex: 5 });
     expect(game.state.trades).toHaveLength(0);
   });
 });

@@ -130,6 +130,13 @@ export const enText = {
 
   // Home
   tagline: 'Buy up the harbour town with your friends, one lamplit street at a time.',
+  getApp: 'Get the Android app',
+  appAbout: 'The same game and the same rooms, full screen. Friends in a browser can play with you.',
+  appStepDownload: 'Download the app. If you are on a computer, open this page on your phone first.',
+  appStepOpen: 'Open the file you downloaded. If your phone asks, allow your browser to install apps.',
+  appStepWarning: 'Your phone may warn you because the app is not from Google Play. Install it only from this site.',
+  appDownload: 'Download the app',
+  appNeeds: 'For Android 8 or newer',
   loading: 'Lighting the lamps',
   refresh: 'Refresh',
   crashedHelp: 'Save the log so the problem can be fixed, then refresh. You keep your seat.',

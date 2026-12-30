@@ -19,6 +19,7 @@ beforeAll(async () => {
   writeFileSync(join(folder, 'assets/app.js.gz'), gzipSync('compressed'));
   mkdirSync(join(folder, '.well-known'));
   writeFileSync(join(folder, '.well-known/assetlinks.json'), '[]');
+  writeFileSync(join(folder, 'lanternport.apk'), 'PK');
   const app = express().use(serveClient(folder));
   await new Promise<void>((resolve) => (server = app.listen(0, () => resolve())));
   url = `http://localhost:${(server.address() as AddressInfo).port}`;
@@ -49,4 +50,10 @@ it('sends the file that lets the Android app open invite links', async () => {
   const response = await get('/.well-known/assetlinks.json', 'gzip');
   expect(response.status).toBe(200);
   expect(response.headers.get('content-type')).toContain('application/json');
+});
+
+it('sends the Android app as one, so that phones offer to install it', async () => {
+  const response = await get('/lanternport.apk', 'gzip, br');
+  expect(response.headers.get('content-type')).toBe('application/vnd.android.package-archive');
+  expect(response.headers.get('content-encoding')).toBeNull();
 });

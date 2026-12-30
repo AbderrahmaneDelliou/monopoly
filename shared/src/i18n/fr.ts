@@ -126,6 +126,13 @@ export const fr: Catalog = {
     reasonInterest: 'intérêts sur bien hypothéqué',
 
     tagline: 'Achetez la ville portuaire entre amis, une rue éclairée à la fois.',
+    getApp: 'Installer l’appli Android',
+    appAbout: 'Le même jeu et les mêmes salons, en plein écran. Vos amis peuvent jouer avec vous depuis un navigateur.',
+    appStepDownload: 'Téléchargez l’appli. Sur un ordinateur, ouvrez d’abord cette page sur votre téléphone.',
+    appStepOpen: 'Ouvrez le fichier téléchargé. Si votre téléphone le demande, autorisez votre navigateur à installer des applis.',
+    appStepWarning: 'Votre téléphone peut afficher un avertissement, car l’appli ne vient pas de Google Play. Installez-la uniquement depuis ce site.',
+    appDownload: 'Télécharger l’appli',
+    appNeeds: 'Pour Android 8 ou plus récent',
     loading: 'On allume les lampes',
     refresh: 'Actualiser',
     crashedHelp: 'Enregistrez le journal pour aider à corriger le problème, puis actualisez. Vous gardez votre place.',

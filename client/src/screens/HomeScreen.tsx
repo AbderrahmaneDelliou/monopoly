@@ -11,6 +11,7 @@ import { createRoom, invitedCode, joinRoom, resumeSeat, toast, watchRoom } from 
 import { saveProfile, savedProfile, savedSeats, type SavedSeat } from '../lib/session.ts';
 import { Scene } from '../art/Scene.tsx';
 import { RulesButton } from '../panels/RulesModal.tsx';
+import { AppDownload } from '../ui/AppDownload.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Deed } from '../ui/Deed.tsx';
 import { LanguagePicker } from '../ui/LanguagePicker.tsx';
@@ -144,6 +145,7 @@ export function HomeScreen() {
           </div>
         )}
         </div>
+        <AppDownload />
       </section>
     </main>
     </>

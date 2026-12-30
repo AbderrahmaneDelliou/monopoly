@@ -128,7 +128,8 @@ Deliver by pushing to `main`, not as a zip. Render redeploys on every push, whic
 Raise `version` in the root `package.json` for every delivery (and run `npm install` to update the lock
 file). The app shows it. Name the version in the commit message.
 
-The Android app shows the live site, so a push reaches it by itself. It needs a new APK only when `android/` changes. Its
+The Android app shows the live site, so a push reaches it by itself. It needs a new APK only when `android/` changes.
+Then replace `client/public/lanternport.apk` too: the home screen offers it (`AppDownload.tsx`), and its address never changes. Its
 signing key is never in this repository. `client/public/.well-known/assetlinks.json` lets invite links open it. The app also
 relies on `<dialog>` for its Back button and on `?room=`, and the site knows it by `LanternportApp/` in the user agent.
 

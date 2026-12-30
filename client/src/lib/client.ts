@@ -15,6 +15,7 @@ import type {
   ShareInfo,
   WatchGrant,
 } from '@lanternport/shared';
+import { inApp } from './inApp.ts';
 import { enqueue, showNow, viewStore } from './playback.ts';
 import { note, saveLogFile } from './report.ts';
 import {
@@ -202,11 +203,9 @@ export async function watchRoom(code: string): Promise<boolean> {
   return true;
 }
 
-/** The Android app has no tabs, so whoever still holds the seat there is a page that was just closed. */
-const inApp = navigator.userAgent.includes('LanternportApp/');
-
 export async function resumeSeat(seat: SavedSeat, mayTakeOver: boolean): Promise<Result<SeatGrant>> {
   const { code, sessionToken } = seat;
+  // The Android app has no tabs, so whoever still holds the seat there is a page that was just closed.
   const takeover = mayTakeOver || inApp;
   const result = await request<SeatGrant>((ack) =>
     socket.emit('room:resume', { code, sessionToken, takeover }, ack),

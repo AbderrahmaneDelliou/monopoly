@@ -47,7 +47,8 @@ interface Props {
 export function GameScreen({ game, room, playerId }: Props) {
   const t = useT();
   // On a phone the waiting room may have been scrolled down, and the page would keep that.
-  useEffect(() => window.scrollTo(0, 0), []);
+  // `void`: newer browsers return a promise here, and React would call that when the screen closes.
+  useEffect(() => void window.scrollTo(0, 0), []);
   const { positions, dice, rollCount, shaking, busy, card } = useStore(viewStore, (state) => state);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const chat = useStore(clientStore, (state) => state.chat);

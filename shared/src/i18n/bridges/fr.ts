@@ -61,7 +61,7 @@ export const frBridges: EditionCatalog = {
     'Coudiat',
     'Brouillard épais',
     'El Mansourah',
-    'Filali',
+    'Rofak Ville',
     'Balade en ville',
     'Belle Vue',
     'Pont Sidi M’Cid',

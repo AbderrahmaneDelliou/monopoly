@@ -56,7 +56,7 @@ export const bridges: Edition = {
 
     // Right side, going down
     property(31, 'El Mansourah', 'copper', 310, [28, 142, 415, 925, 1115, 1315]),
-    property(32, 'Filali', 'copper', 330, [31, 156, 455, 985, 1185, 1385]),
+    property(32, 'Rofak Ville', 'copper', 330, [31, 156, 455, 985, 1185, 1385]),
     { kind: 'card', index: 33, name: 'City Stroll', deck: 'tide' },
     property(34, 'Belle Vue', 'copper', 350, [34, 169, 490, 1050, 1255, 1465]),
     transit(35, 'Sidi M’Cid Bridge', 180),

@@ -65,6 +65,7 @@
 - [x] v1.8.1: the four transit stops are in the middle of every side and share one picture, in every edition
 - [x] v1.8.2: Rofak Ville takes the place of Filali in Cirta
 - [x] v1.8.3: Cirta in sand and blue, close to Brassgate
+- [x] v1.8.4: the Arabic name of Rofak Ville is ابن زياد
 - [ ] Let a player take their seat back when the internet link changes mid-game
 - [x] The internet link and `host-game.cmd` work on a real Windows computer
 - [x] Put the game on Render: https://lanternport.onrender.com

@@ -1,4 +1,4 @@
-import { BOARD_SIZE, EDITIONS } from '@lanternport/shared';
+import { BOARD_SIZE, EDITIONS, TRANSIT_INDEXES } from '@lanternport/shared';
 import { describe, expect, it } from 'vitest';
 import { BRIDGES_PICTURES } from '../src/art/bridges.ts';
 import { CITY_PICTURES } from '../src/art/city.ts';
@@ -11,6 +11,10 @@ describe.each(Object.values(EDITIONS))('pictures of $id', ({ id, board }) => {
   it('has one for every tile', () => {
     expect(Object.keys(PICTURES[id])).toHaveLength(BOARD_SIZE);
     for (const { index, name } of board) expect(PICTURES[id][index]?.length, name).toBeGreaterThan(0);
+  });
+
+  it('gives all four transit stops the same one', () => {
+    expect(new Set(TRANSIT_INDEXES.map((index) => PICTURES[id][index])).size).toBe(1);
   });
 
   it('gives every deck one picture of its own', () => {

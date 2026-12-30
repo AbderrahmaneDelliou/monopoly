@@ -15,6 +15,15 @@ const CITY_DESK: Shape[] = [
   ['cut', o(19, 30, 1.8) + o(27.6, 30, 1.8) + o(36.3, 30, 1.8) + o(45, 30, 1.8) + r(21, 35, 22, 2.8)],
 ];
 
+// All four lines share one train.
+const TRAIN: Shape[] = [
+  ['fill', 'M5 42V20C5-4 59-4 59 20v22z'],
+  ['cut', 'M12 42V20c0-15 40-15 40 0v22z'],
+  ['fill', 'M17 37V17c0-6 4-8 15-8s15 2 15 8v20z'],
+  ['cut', r(21, 16, 9.5, 9) + r(33.5, 16, 9.5, 9) + o(23, 31, 2.2) + o(41, 31, 2.2)],
+  ['fill', 'M22 37l-4 5M42 37l4 5', 3],
+];
+
 export const CITY_PICTURES: Record<number, readonly Shape[]> = {
   // Payday Plaza
   0: [
@@ -42,19 +51,12 @@ export const CITY_PICTURES: Record<number, readonly Shape[]> = {
     ['cut', 'M16.4 3v13M26.8 3v13M37.2 3v13M47.6 3v13', 2],
     ['fill', r(9, 20, 3, 22) + r(52, 20, 3, 22) + r(7, 29, 50, 13)],
   ],
+  5: TRAIN,
   // Double Parked
-  5: [
+  6: [
     ['fill', 'M6 23l8-3 6-10c1-1 2-2 4-2h15c2 0 3 1 4 2l7 9 8 2c2 1 3 3 3 5v9H3v-7c0-3 1-4 3-5z'],
     ['cut', 'M19 20l5-7h6v7zM34 13h5l5 7H34z' + o(16, 35, 7.5) + o(47, 35, 7.5)],
     ['fill', o(16, 36, 5.2) + o(47, 36, 5.2)],
-  ],
-  // Crosstown Subway
-  6: [
-    ['fill', 'M5 42V20C5-4 59-4 59 20v22z'],
-    ['cut', 'M12 42V20c0-15 40-15 40 0v22z'],
-    ['fill', 'M17 37V17c0-6 4-8 15-8s15 2 15 8v20z'],
-    ['cut', r(21, 16, 9.5, 9) + r(33.5, 16, 9.5, 9) + o(23, 31, 2.2) + o(41, 31, 2.2)],
-    ['fill', 'M22 37l-4 5M42 37l4 5', 3],
   ],
   // Waffle Iron Way
   7: [
@@ -86,11 +88,8 @@ export const CITY_PICTURES: Record<number, readonly Shape[]> = {
     ['cut', o(32, 22, 15), 2],
     ['cut', o(27, 17, 3) + o(37, 17, 3) + o(27, 27, 3) + o(37, 27, 3)],
   ],
-  // Rooftop Monorail
-  13: [
-    ['fill', 'M5 6h38c9 0 16 7 18 16H5c-2 0-3-1-3-3V9c0-2 1-3 3-3z' + r(0, 25, 64, 5) + r(12, 30, 6, 13) + r(44, 30, 6, 13)],
-    ['cut', r(8, 10, 9, 6.5) + r(20, 10, 9, 6.5) + r(32, 10, 9, 6.5) + 'M44 10c5 0 8 2 10 6.5H44z'],
-  ],
+  // Gridline Electric
+  13: [['fill', 'M37 0L13 25h14l-7 19 31-27H36l9-17z']],
   // Zipper Alley
   14: [
     ['fill', 'M7 2h50v40H7z'],
@@ -99,8 +98,7 @@ export const CITY_PICTURES: Record<number, readonly Shape[]> = {
     ['fill', 'M30 24h2.5M31.5 29H34M30 34h2.5M31.5 39H34', 2.4],
     ['fill', 'M28.5 13h7l-1.5 9h-4z'],
   ],
-  // Gridline Electric
-  15: [['fill', 'M37 0L13 25h14l-7 19 31-27H36l9-17z']],
+  15: TRAIN,
   // Runway Boulevard
   16: [
     ['fill', 'M25 6c3 3 11 3 14 0l4 2-5 12 10 20c-10 3-22 3-32 0l10-20-5-12z'],
@@ -146,21 +144,18 @@ export const CITY_PICTURES: Record<number, readonly Shape[]> = {
     ['fill', r(5, 2, 4, 40) + r(55, 2, 4, 40) + r(9, 16, 46, 4) + r(9, 36, 46, 4)],
     ['fill', 'M13 9h7c4 0 4 5 0 5h-7zM24 8h28v6H24zM13 29h7c4 0 4 5 0 5h-7zM24 28h28v6H24z'],
   ],
-  // Cloudnine Internet
-  25: [
-    ['fill', 'M17 41a11.5 11.5 0 0 1-1-23A16 16 0 0 1 46 15a13 13 0 0 1 2 26z'],
-    ['cut', 'M20 23.5c7-7 17-7 24 0M25.5 29.5c4-4 9-4 13 0', 3.2],
-    ['cut', o(32, 35, 2.7)],
-  ],
+  25: TRAIN,
   // Graduation Avenue
   26: [
     ['fill', 'M32 3l31 13-31 13L1 16zM15 25l17 7 17-7v9c-5 7-29 7-34 0z'],
     ['fill', 'M56 18v14', 2.6],
     ['fill', 'M54 31h4l1.5 9h-7z'],
   ],
-  // Airport Express
+  // Cloudnine Internet
   27: [
-    ['fill', 'M3 13h6l7 9 14-3L15 4h7l20 12 11-2.5c6-1 9 0 9 2.5s-4 4.5-9 5.5L42 24 31 42h-7l5-15-15 3c-3 0-5-1-6-3z'],
+    ['fill', 'M17 41a11.5 11.5 0 0 1-1-23A16 16 0 0 1 46 15a13 13 0 0 1 2 26z'],
+    ['cut', 'M20 23.5c7-7 17-7 24 0M25.5 29.5c4-4 9-4 13 0', 3.2],
+    ['cut', o(32, 35, 2.7)],
   ],
   // Headline Street
   28: [
@@ -194,20 +189,14 @@ export const CITY_PICTURES: Record<number, readonly Shape[]> = {
     ['cut', r(14, 23, 36, 19)],
     ['fill', r(14, 25.5, 36, 3.4) + r(14, 31.5, 36, 3.4) + r(14, 37.5, 36, 3.4)],
   ],
-  // Night Bus Network
-  34: [
-    ['fill', 'M8 5h43c5 0 8 3 8 8v23H5V8c0-2 1-3 3-3z'],
-    ['cut', r(10, 10, 9, 9) + r(22, 10, 9, 9) + r(34, 10, 9, 9) + 'M46 10h5c3 0 4 1 4 4v9h-9z' + o(18, 36, 7.5) + o(46, 36, 7.5)],
-    ['cut', 'M5 26h38', 2],
-    ['fill', o(18, 37, 5.2) + o(46, 37, 5.2)],
-  ],
   // Unicorn Avenue
-  35: [
+  34: [
     ['fill', 'M32 5C16 1 5 16 8 42h12z'],
     ['cut', 'M32 8l4-6 4 8c6 3 9 9 15 14 2 2 1 7-2 8-5 1-9-2-13-2-1 5 0 8 2 12H20c-2-14 2-28 12-34z', 5],
     ['fill', 'M32 8l4-6 4 8c6 3 9 9 15 14 2 2 1 7-2 8-5 1-9-2-13-2-1 5 0 8 2 12H20c-2-14 2-28 12-34zM43 10L56 0l-7 16z'],
     ['cut', o(40, 18, 2)],
   ],
+  35: TRAIN,
   // Rooftop Pool Fee
   36: [
     ['fill', 'M3 17C6-3 36-3 39 17z'],

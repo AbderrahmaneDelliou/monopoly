@@ -111,6 +111,8 @@ An edition is places, prices, cards, words and colours. Rules and board shape ne
 in the engine may ask which edition is played. It is `rules.edition`, chosen by the host in the lobby.
 A tile index means nothing without its edition, but district and card ids are unique across editions.
 
+The four transit stops are always in the middle of a side (`TRANSIT_INDEXES`) and share one picture in each edition.
+
 To add one: its id and districts in `types.ts`, a file in `editions/`, its words in `i18n/<id>/`, its
 pictures in `client/src/art/<id>.ts` and `Scene.tsx`, its colours in `client/src/index.css` (`[data-edition]`), and its
 name in the waiting room's picker. Types and tests point at whatever is missing.

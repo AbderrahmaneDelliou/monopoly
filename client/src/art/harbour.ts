@@ -13,6 +13,14 @@ const NOTICE: Shape[] = [
   ['fill', 'M23 21.5h6M23 26h6M38 21.5h3', 2],
 ];
 
+// The ferry, the tram, the cable car and the night train share a ticket.
+const TICKET: Shape[] = [
+  ['fill', 'M5 5h54c1 0 2 1 2 2v9a6 6 0 0 0 0 12v9c0 1-1 2-2 2H5c-1 0-2-1-2-2v-9a6 6 0 0 0 0-12V7c0-1 1-2 2-2z'],
+  ['cut', 'M47 7v30', 2],
+  ['cut', o(28, 11.5, 3.2)],
+  ['cut', 'M28 13v20M22 18h12M17 25c1 6 5 8 11 8s10-2 11-8', 2.8],
+];
+
 export const HARBOUR_PICTURES: Record<number, readonly Shape[]> = {
   // Harbour Gate
   0: [
@@ -37,12 +45,7 @@ export const HARBOUR_PICTURES: Record<number, readonly Shape[]> = {
     ['fill', o(18, 4, 2.6) + o(23, 1.6, 1.8) + r(12, 8, 6, 12) + r(47, 5, 6, 12) + 'M3 23L17 11l14 12zM31 19L46 6l15 13z' + r(7, 24, 20, 18) + r(36, 20, 20, 22) + r(27, 37, 9, 5)],
     ['cut', r(11, 28, 5, 6) + r(19, 31, 5, 11) + r(40, 25, 5, 6) + r(48, 25, 5, 6) + r(40, 34, 5, 5) + r(48, 34, 5, 5)],
   ],
-  // Gull Quay Ferry
-  5: [
-    ['fill', 'M28 1h8v9h-8zM18 10h28v5H18zM13 17h38v7H13zM4 26h56l-7 11H12z'],
-    ['cut', o(20, 20.5, 2) + o(28, 20.5, 2) + o(36, 20.5, 2) + o(44, 20.5, 2)],
-    ['fill', 'M2 41c5-3 8-3 12 0s8 3 12 0 8-3 12 0 8 3 12 0 8-3 12 0', 2.6],
-  ],
+  5: TICKET,
   // Hempline Street
   6: [
     ['fill', 'M32 6c15 0 23 5 23 12v12c0 7-9 12-23 12S9 37 9 30V18C9 11 17 6 32 6z'],
@@ -95,18 +98,13 @@ export const HARBOUR_PICTURES: Record<number, readonly Shape[]> = {
     ['cut', o(21, 24, 3)],
     ['fill', 'M55 24h3c4 0 4 11 0 11h-3', 3],
   ],
-  // Hillside Tram
-  14: [
-    ['fill', 'M8 7L58 0M30 4v7', 2.4],
-    ['fill', 'M10 13l40-8 4 20-40 8zM2 43v-4l60-12v16z'],
-    ['cut', 'M14 16l8-1.6 1.6 8-8 1.6zM26 13.6l8-1.6 1.6 8-8 1.6zM38 11.2l8-1.6 1.6 8-8 1.6z'],
-  ],
   // Bluebottle Court
-  15: [
+  14: [
     ['fill', 'M13 2h8v13c5 3 7 7 7 11v16H6V26c0-4 2-8 7-11zM33 6h7v13h4v23H31V19h2zM49 14h7v11c3 2 5 4 5 8v9H46v-9c0-3 1-6 3-8z'],
     ['cut', r(10, 27, 14, 8) + r(34, 25, 7, 9)],
     ['cut', 'M12 7h10M32 11h9M48 19h9', 2],
   ],
+  15: TICKET,
   // Furnace Walk
   17: [
     ['fill', 'M27 0h10v6c10 2 16 10 16 20v12h3v4H8v-4h3V26C11 16 17 8 27 6z'],
@@ -144,12 +142,7 @@ export const HARBOUR_PICTURES: Record<number, readonly Shape[]> = {
     ['fill', r(3, 1, 58, 6) + 'M5 9h24c0 15-8 23-15 27l1 6H5zM59 9H35c0 15 8 23 15 27l-1 6h10z'],
     ['cut', 'M13 9c0 11-1 19-4 26M21 9c0 10-3 17-8 24M51 9c0 11 1 19 4 26M43 9c0 10 3 17 8 24', 1.8],
   ],
-  // Cloudline Cable Car
-  25: [
-    ['fill', 'M2 9L62 1M32 5v9', 2.6],
-    ['fill', 'M17 14h30c3 0 5 3 5 7v14c0 4-2 6-5 6H17c-3 0-5-2-5-6V21c0-4 2-7 5-7z'],
-    ['cut', r(16, 19, 9, 10) + r(27.5, 19, 9, 10) + r(39, 19, 9, 10)],
-  ],
+  25: TICKET,
   // Meridian Terrace
   26: [
     ['fill', o(31, 17, 14) + r(29, 35, 5, 4) + 'M20 42c0-3 2-4 5-4h13c3 0 5 1 5 4z'],
@@ -192,13 +185,7 @@ export const HARBOUR_PICTURES: Record<number, readonly Shape[]> = {
     ['fill', 'M32 38c1-7 1-10-1-15', 3.4],
     ['fill', 'M31 24c-8-7-14-5-16 1 6-2 10-2 16-1zM31 24c8-7 14-5 16 1-6-2-10-2-16-1zM31 24c-7-10 0-14 4-14-2 5-1 9-4 14zM31 24c-7 2-10 7-8 11 2-5 4-7 8-11zM31 24c7 2 10 7 8 11-2-5-4-7-8-11z' + r(3, 38, 58, 4.5)],
   ],
-  // Night Mail Line
-  35: [
-    ['fill', 'M4 5h56v4H4zM6 11h52v23H6z'],
-    ['cut', r(20, 14, 24, 16) + r(10, 14, 6, 8) + r(48, 14, 6, 8)],
-    ['fill', 'M21.5 15.5h21v13h-21zM21.5 16l10.5 8 10.5-8', 2.2],
-    ['fill', o(16, 38, 4.5) + o(48, 38, 4.5) + r(20, 36, 24, 2.4)],
-  ],
+  35: TICKET,
   // Saltglass Cove
   36: [
     ['fill', 'M2 42V5c12 0 14 9 14 17s9 9 9 20zM62 42V1c-9 2-11 12-11 19s-9 12-9 22z' + o(34, 14, 8)],

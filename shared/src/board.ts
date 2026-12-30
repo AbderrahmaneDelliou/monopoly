@@ -5,6 +5,8 @@ export const BOARD_SIZE = 40;
 export const START_INDEX = 0;
 export const LOCKUP_INDEX = 10;
 export const JACKPOT_INDEX = 20;
+/** The four transit stops, in the middle of every side in every edition, so that they read as one set. */
+export const TRANSIT_INDEXES = [5, 15, 25, 35] as const;
 export const GO_TO_LOCKUP_INDEX = 30;
 
 /** Anything that knows its edition, such as a room or a game. */

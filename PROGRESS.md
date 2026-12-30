@@ -62,6 +62,7 @@
 - [x] v1.7.2: the ready button at the top of the waiting room, and mortgaged property can no longer be traded
 - [x] v1.7.3: no more error page when leaving a game or playing again in the newest browsers
 - [x] v1.8.0: the Android app can be downloaded from the home screen
+- [x] v1.8.1: the four transit stops are in the middle of every side and share one picture, in every edition
 - [ ] Let a player take their seat back when the internet link changes mid-game
 - [x] The internet link and `host-game.cmd` work on a real Windows computer
 - [x] Put the game on Render: https://lanternport.onrender.com

@@ -143,15 +143,15 @@ describe('rent', () => {
   });
 
   it('pays the owner of Cloudnine Internet, however the visitor got there', () => {
-    const cloudnine = 25;
+    const cloudnine = 27;
     const visit = (setUp: (game: TestGame) => void) => {
       const game = new TestGame(3, { edition: 'city' }).give('b', cloudnine);
-      game.player('a').position = 18;
+      game.player('a').position = 20;
       setUp(game);
       return game.roll('a', 3, 4).player('b').cash;
     };
     expect(visit(() => {})).toBe(1528);
-    expect(visit((game) => game.give('b', 15))).toBe(1570);
+    expect(visit((game) => game.give('b', 13))).toBe(1570);
     expect(visit((game) => (game.property(cloudnine).mortgaged = true))).toBe(1500);
   });
 
@@ -180,7 +180,7 @@ describe('rent', () => {
   });
 
   it('charges transit by lines owned, and utilities by the dice', () => {
-    expect(new TestGame().give('b', 5, 14, 25).roll('a', 2, 3).player('a').cash).toBe(1400);
+    expect(new TestGame().give('b', 5, 15, 25).roll('a', 2, 3).player('a').cash).toBe(1400);
     const utility = new TestGame().give('b', 12);
     utility.player('a').position = 5;
     expect(utility.roll('a', 3, 4).player('a').cash).toBe(1500 - 28);

@@ -6,6 +6,7 @@ import {
   JACKPOT_INDEX,
   LOCKUP_INDEX,
   START_INDEX,
+  TRANSIT_INDEXES,
   getTile,
   isOwnable,
   tilesInDistrict,
@@ -24,6 +25,10 @@ describe.each(Object.values(EDITIONS))('$id board', ({ id: edition, board: BOARD
     expect(getTile(game, LOCKUP_INDEX).kind).toBe('lockup');
     expect(getTile(game, JACKPOT_INDEX).kind).toBe('jackpot');
     expect(getTile(game, GO_TO_LOCKUP_INDEX).kind).toBe('goToLockup');
+  });
+
+  it('puts one transit stop in the middle of every side', () => {
+    expect(BOARD.filter((tile) => tile.kind === 'transit').map(({ index }) => index)).toEqual(TRANSIT_INDEXES);
   });
 
   it('has the full mix of tile types', () => {

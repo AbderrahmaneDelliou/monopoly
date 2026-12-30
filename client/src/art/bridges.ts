@@ -56,6 +56,14 @@ const BASKET: Shape[] = [
   ['fill', `${o(23, 17, 5.5)}${o(34, 15, 6.5)}${o(43, 18, 4.5)}`],
 ];
 
+// All four bridges share one drawing: a high suspension bridge between its two gates, like Sidi M'Cid.
+const BRIDGE: Shape[] = [
+  ['fill', `M8 4h12v38H8zM44 4h12v38H44z${r(0, 28, 64, 4)}`],
+  ['cut', 'M11.5 28V14a2.5 3 0 0 1 5 0v14zM47.5 28V14a2.5 3 0 0 1 5 0v14z'],
+  ['fill', 'M0 14L8 6M20 6Q32 32 44 6M56 6l8 8', 2.2],
+  ['fill', 'M26 17v11M32 19v9M38 17v11', 1.5],
+];
+
 export const BRIDGES_PICTURES: Record<number, readonly Shape[]> = {
   // First November Square: a fountain
   0: [
@@ -66,16 +74,11 @@ export const BRIDGES_PICTURES: Record<number, readonly Shape[]> = {
   2: group(WATER, 2),
   3: STAIRS,
   4: group(BLOSSOM, 1),
+  5: BRIDGE,
   // Parking Fee
-  5: [
+  6: [
     ['fill', 'M20 2h24c4 0 6 2 6 6v20c0 4-2 6-6 6H34v8h-4v-8H20c-4 0-6-2-6-6V8c0-4 2-6 6-6z'],
     ['cut', 'M27 28V9h7c8 0 8 11 0 11h-7', 4],
-  ],
-  // Mellah Slimane: a footbridge hung over the gorge
-  6: [
-    ['fill', `${r(9, 6, 4, 36)}${r(51, 6, 4, 36)}`],
-    ['fill', 'M2 14L11 7Q32 34 53 7L62 14M2 30h60', 2.6],
-    ['fill', 'M18 15v15M25 20v10M32 21v9M39 20v10M46 15v15', 1.6],
   ],
   7: group(BLOSSOM, 2),
   8: group(BLOSSOM, 3),
@@ -90,19 +93,14 @@ export const BRIDGES_PICTURES: Record<number, readonly Shape[]> = {
   12: STAIRS,
   13: group(CEDAR, 2),
   14: group(CEDAR, 3),
+  15: BRIDGE,
+  16: group(DOOR, 1),
+  17: group(DOOR, 2),
   // Cable Car
-  15: [
+  18: [
     ['fill', 'M3 10L61 3M32 7v9', 2.6],
     ['fill', 'M20 15h24c5 0 7 3 8 8l1 9c0 6-3 9-8 9H19c-5 0-8-3-8-9l1-9c1-5 3-8 8-8z'],
     ['cut', `${r(17, 20, 13, 10)}${r(34, 20, 13, 10)}`],
-  ],
-  16: group(DOOR, 1),
-  17: group(DOOR, 2),
-  // El Kantara: one great arch
-  18: [
-    ['fill', 'M2 12h60v30h-8C54 14 10 14 10 42H2z'],
-    ['cut', 'M4 17h56', 1.8],
-    ['fill', 'M4 8h56M8 8v5M16 8v5M24 8v5M32 8v5M40 8v5M48 8v5M56 8v5', 2],
   ],
   19: group(DOOR, 3),
   // Ahmed Bey Palace: a gallery of arches around the garden
@@ -115,18 +113,13 @@ export const BRIDGES_PICTURES: Record<number, readonly Shape[]> = {
   22: group(TOWERS, 2),
   23: BASKET,
   24: group(TOWERS, 3),
+  25: BRIDGE,
+  26: group(STREET_LAMP, 1),
   // Tramway
-  25: [
+  27: [
     ['fill', 'M10 12h36c8 0 12 9 14 21H4V18c0-4 2-6 6-6zM18 12l6-8h8l6 8z'],
     ['cut', `${r(9, 17, 9, 8)}${r(21, 17, 9, 8)}${r(33, 17, 9, 8)}M45 17h3c3 0 5 4 6 8h-9z`],
     ['fill', `${o(15, 35, 3.4)}${o(46, 35, 3.4)}${r(2, 39.5, 60, 2.5)}`],
-  ],
-  26: group(STREET_LAMP, 1),
-  // Sidi Rached: stone arches in a row
-  27: [
-    ['fill', 'M0 10h64v32H0z'],
-    ['cut', [8, 20, 32, 44, 56].map((x) => `M${x - 4.4} 42V22a4.4 5 0 0 1 8.8 0v20z`).join('')],
-    ['fill', 'M0 7h64', 2],
   ],
   28: group(STREET_LAMP, 2),
   29: group(STREET_LAMP, 3),
@@ -139,14 +132,8 @@ export const BRIDGES_PICTURES: Record<number, readonly Shape[]> = {
   32: group(COFFEE_POT, 2),
   33: STAIRS,
   34: group(COFFEE_POT, 3),
-  35: BASKET,
-  // Sidi M'Cid: the high suspension bridge between its two gates
-  36: [
-    ['fill', `M8 4h12v38H8zM44 4h12v38H44z${r(0, 28, 64, 4)}`],
-    ['cut', 'M11.5 28V14a2.5 3 0 0 1 5 0v14zM47.5 28V14a2.5 3 0 0 1 5 0v14z'],
-    ['fill', 'M0 14L8 6M20 6Q32 32 44 6M56 6l8 8', 2.2],
-    ['fill', 'M26 17v11M32 19v9M38 17v11', 1.5],
-  ],
+  35: BRIDGE,
+  36: BASKET,
   // Velvet Gandoura: a long embroidered dress
   37: [
     ['fill', 'M24 2h16l12 8-4 8-6-3 8 27H14l8-27-6 3-4-8z'],
